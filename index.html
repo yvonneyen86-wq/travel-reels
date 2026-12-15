@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="1.8">
+<meta name="app-version" content="2.0">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -119,11 +119,42 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
 .vhid{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none}
 .tiny-steps{display:flex;gap:6px}
 .tiny-steps button{flex:1}
+/* ===== Home screen ===== */
+.homeScreen{display:none;position:fixed;inset:0;z-index:6;background:radial-gradient(1200px 600px at 50% -10%,#1b2238 0%,var(--bg) 60%);flex-direction:column;justify-content:space-between;padding:calc(12px + var(--sat)) 20px calc(22px + var(--sab))}
+body.home .homeScreen{display:flex}
+body.home header.top, body.home .tabbar, body.home main{display:none}
+.homeScreen .hd{display:flex;justify-content:space-between;align-items:center}
+.homeScreen .pill{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
+.homeScreen .mid{text-align:center;padding:0 8px}
+.homeScreen .mark{font-family:Georgia,"Times New Roman","Noto Serif TC",serif;font-size:56px;letter-spacing:-1.5px;line-height:1;position:relative;display:inline-block}
+.homeScreen .mark i{position:absolute;right:-18px;top:-6px;width:14px;height:14px;border-radius:50%;background:var(--acc)}
+.homeScreen .tag{display:block;background:none;border:0;padding:0;font-size:15px;color:var(--fg2);margin-top:14px;letter-spacing:1px}
+.homeScreen .feats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:22px}
+.homeScreen .feats span{font-size:12px;color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.homeScreen .ft{text-align:center}
+.homeScreen .ft .small{display:block;margin-top:10px}
+.btn.xl{width:100%;padding:18px;font-size:18px;border-radius:999px}
 </style>
 </head>
-<body>
+<body class="home">
+<section class="homeScreen" id="home">
+  <div class="hd">
+    <button class="pill" id="homeSettings">⚙︎ 設定</button>
+    <button class="pill" id="homeShare">📤 分享 App</button>
+  </div>
+  <div class="mid">
+    <div class="mark">Travel Reels<i></i></div>
+    <div class="tag">旅行的時間與地點，自動寫在影片上。</div>
+    <div class="feats"><span>⏱ 自動時間標籤</span><span>📍 GPS 地點</span><span>🎞 富士風格濾鏡</span><span>🔒 不上傳</span></div>
+  </div>
+  <div class="ft">
+    <button class="btn primary xl" id="homeStart">＋ 製作旅遊短片</button>
+    <button class="btn big hidden" id="homeResume" style="margin-top:10px;border-radius:999px"></button>
+    <span class="small">從相簿選照片與影片，一分鐘輸出 9:16 短片。所有處理都在手機本機完成。</span>
+  </div>
+</section>
 <header class="top">
-  <div class="brand">🎬 Travel Reels <span class="small" id="verBadge" style="font-weight:400"></span></div>
+  <div class="brand" id="brandHome" role="button">🎬 Travel Reels <span class="small" id="verBadge" style="font-weight:400"></span></div>
   <div class="row" style="gap:6px"><span class="badge" id="envBadge">…</span></div>
 </header>
 
@@ -146,6 +177,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <div>從相簿多選照片與影片，會依拍攝時間自動排序。</div>
       <div class="small" style="margin-top:6px">所有處理都在手機本機進行，檔案不會上傳。</div>
     </div>
+    <button class="btn big" id="toStyle" style="margin-top:6px">下一步：標籤與樣式 →</button>
   </section>
 
   <!-- ===== 樣式 ===== -->
@@ -233,13 +265,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <div class="small">Reels 下方約 20% 常被說明文字與按鈕遮住，建議垂直邊距 ≥ 15%。</div>
     </div>
     <div class="row" style="gap:8px"><button class="btn sm ghost" id="btnResetStyle">恢復預設樣式</button></div>
+    <button class="btn big primary" id="toExport" style="margin-top:6px">下一步：輸出 →</button>
   </section>
 
   <!-- ===== 輸出 ===== -->
   <section id="tab-export" class="tab">
     <h2>輸出設定</h2>
     <div class="card">
-      <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option></select></label>
+      <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option><option value="2160">2160 × 3840（4K，實驗性：較慢、檔案大）</option></select></label>
       <label class="field"><span>畫質／檔案大小 <b class="muted" id="exSizeEst"></b></span><select id="exBitrate"><option value="3500000">省空間（3.5 Mbps，約 26 MB/分鐘）</option><option value="5000000">標準（5 Mbps，約 38 MB/分鐘）</option><option value="8000000">高畫質（8 Mbps，約 60 MB/分鐘）</option><option value="12000000">最高（12 Mbps，約 90 MB/分鐘）</option><option value="0">瀏覽器預設（iPhone 約 13 Mbps）</option></select></label>
       <div class="row between" style="margin-bottom:12px"><span>輸出後重新壓縮到上面的位元率<br><span class="small">iPhone 錄製時會忽略位元率設定，這一步才能真正縮小檔案；約多等影片長度的三分之一</span></span><label class="switch"><input type="checkbox" id="exCompress"><i></i></label></div>
       <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="cover">填滿裁切（橫式會裁左右）</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
@@ -741,6 +774,7 @@ function guessCountry(gps){ if (!gps) return ''; for (const [c,a,b,x,y] of COUNT
 // Flag actually shown for a clip: its own choice, else the style's default (auto = guess from GPS)
 function clipFlag(clip, st=state.style){ if (clip.label.flag) return clip.label.flag; const d=st.defaultFlag||'auto'; if (d==='none') return ''; if (d==='auto') return guessCountry(clip.gps); return d; }
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
+const RES_W={'720':720,'1080':1080,'2160':2160}; const resScale=()=> state.output.res==='720' ? 0.6 : state.output.res==='2160' ? 3 : 1;
 const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps:'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
 try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } if (saved.output && saved.output.fpsMigrated===2){ if (saved.output.fps==='24') saved.output.fps='30'; saved.output.fpsMigrated=3; } Object.assign(state.output, saved.output); } }catch(e){}
@@ -761,7 +795,7 @@ async function addFiles(files){
     if (!kind){ toast(`略過不支援的檔案：${file.name}`); continue; }
     const clip={ id:'c'+(++clipSeq), file, kind, name:file.name, url:URL.createObjectURL(file), duration: kind==='image' ? +state.output.photoDur : 0, start:0, end:0, w:0, h:0, thumb:null,
       meta, time: meta.time, timeSource: meta.timeSource, gps: meta.gps, gpsSource: meta.gpsSource,
-      label:{ enabled: state.style.defaultOn, timeMode:'auto', timeText:'', place:'', flag:'' }, ready:false, err:null };
+      label:{ enabled: state.style.defaultOn, timeMode:'auto', timeText:'', place:'', flag:'' }, text:{ on:false, content:'', pos:4, size:72, color:'#ffffff', variant:'shadow' }, ready:false, err:null };
     if (clip.kind==='image') clip.end=clip.duration;
     state.clips.push(clip); added.push(clip);
   }
@@ -813,7 +847,7 @@ function totalLen(){ return state.clips.reduce((s,c)=>s+clipLen(c),0) + introLen
 function updateSummary(){
   $('#clipSummary').textContent = state.clips.length ? `${state.clips.length} 個素材 · 共 ${fmtDur(totalLen())}` : '尚未加入素材';
   $('#exTotal').textContent = `${Math.round(totalLen())} 秒 · ${state.clips.length} 個素材 · ${state.clips.filter(c=>c.label.enabled).length} 個有標籤${introLen()?' · 含片頭 '+introLen()+' 秒':''}`;
-  { const br=+state.output.bitrate||13000000; const vb = state.output.res==='720' ? br*0.6 : br; const secs=totalLen()+(+state.output.tail||0); const est=$('#exSizeEst'); if (est) est.textContent = state.clips.length ? `（預估 ${fmtBytes(secs*(vb+128000)/8)}）` : ''; }
+  { const br=+state.output.bitrate||13000000; const vb = br*resScale(); const secs=totalLen()+(+state.output.tail||0); const est=$('#exSizeEst'); if (est) est.textContent = state.clips.length ? `（預估 ${fmtBytes(secs*(vb+128000)/8)}）` : ''; }
   $('#btnExport').disabled = !state.clips.length || state.exporting; const bp=$('#btnPreview'); if (bp) bp.disabled = !state.clips.length || state.exporting;
 }
 function labelLines(clip, st=state.style){
@@ -832,6 +866,12 @@ function labelLines(clip, st=state.style){
   return lines;
 }
 
+// Second, free text layer per clip (title or a sentence), positioned independently of the time/place label.
+function textLines(clip){
+  const t=clip.text; if (!t || !t.on || !(t.content||'').trim()) return [];
+  return t.content.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>({text:x, scale:1, block:'text', pos:t.pos, size:t.size, color:t.color, variant:t.variant}));
+}
+function clipLines(clip){ const a=(clip.label&&clip.label.enabled)?labelLines(clip):[]; const r=a.concat(textLines(clip)); return r.length?r:null; }
 /* =========================================================
    Drawing
    ========================================================= */
@@ -851,6 +891,7 @@ function roundRectPath(ctx,x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); c
 function hexToRgba(hex, a){ const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex||'#000000'); if(!m) return `rgba(0,0,0,${a})`; return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`; }
 function drawLabel(ctx, W, H, lines, st=state.style){
   if (!lines || !lines.length) return;
+  const tl=lines.filter(l=>l.block==='text'); if (tl.length){ const b=tl[0]; const tst=Object.assign({}, st, {pos:b.pos, size:b.size, color:b.color, variant:b.variant==='outline'?'outline':'plain', bg:'#000000', bgAlpha:b.variant==='pill'?55:0, radius:18, shadow:b.variant!=='outline'}); drawLabel(ctx,W,H,tl.map(l=>({text:l.text,scale:1})),tst); lines=lines.filter(l=>!l.block); if (!lines.length) return; }
   const k=W/1080; const base=st.size*k; const font=FONTS[st.font]||FONTS[0]; const variant=st.variant||'plain';
   const ls = (variant==='ticket'||variant==='datestamp') ? base*0.08 : 0; // letter spacing (Safari 17+/Chrome 99+; ignored elsewhere)
   const setFont=(px)=>{ ctx.font=`${st.weight} ${px}px ${font.v}`; try{ ctx.letterSpacing=ls?`${ls}px`:'0px'; }catch(e){} };
@@ -1075,7 +1116,7 @@ $('#clipList').addEventListener('click', (e)=>{
 });
 $('#clipList').addEventListener('change', (e)=>{ const inp=e.target.closest('input[data-act=label]'); if (!inp) return; const id=e.target.closest('.clip').dataset.id; const c=state.clips.find(x=>x.id===id); if (c){ c.label.enabled=inp.checked; updateSummary(); } });
 $('#btnPick').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); });
-$('#filePick').addEventListener('change', (e)=>{ addFiles(Array.from(e.target.files||[])); });
+$('#filePick').addEventListener('change', (e)=>{ const fl=Array.from(e.target.files||[]); if (fl.length){ setHome(false); goTab('clips'); } addFiles(fl); });
 $('#btnSort').addEventListener('click', ()=>{ state.autoSort=true; sortClips(); renderClips(); toast('已依拍攝時間排序'); });
 $('#btnClear').addEventListener('click', ()=>{ if (!state.clips.length) return; openConfirm('清空所有素材？', ()=>{ for (const c of state.clips){ try{URL.revokeObjectURL(c.url);}catch(e){} } state.clips=[]; renderClips(); renderStylePreview(); }); });
 
@@ -1132,11 +1173,26 @@ function openEditor(id){
         <div class="small" style="margin-top:6px">查地名會把「座標」送到 OpenStreetMap Nominatim 服務（不會上傳照片／影片）。</div>
       </div>
     </div>
+    <div class="card">
+      <div class="row between"><b>自訂文字（第二層）</b><label class="switch"><input type="checkbox" id="edTextOn" ${c.text&&c.text.on?'checked':''}><i></i></label></div>
+      <div id="edTextFields" class="${c.text&&c.text.on?'':'hidden'}">
+        <label class="field"><span>文字（可換行）</span><textarea id="edText" rows="2" placeholder="例如 Day 2 · 首爾">${esc(c.text?c.text.content:'')}</textarea></label>
+        <div class="row" style="gap:10px">
+          <label class="field grow"><span>位置</span><select id="edTextPos"><option value="0" ${(c.text&&c.text.pos)==0?'selected':''}>左上</option><option value="1" ${(c.text&&c.text.pos)==1?'selected':''}>中上</option><option value="2" ${(c.text&&c.text.pos)==2?'selected':''}>右上</option><option value="3" ${(c.text&&c.text.pos)==3?'selected':''}>左中</option><option value="4" ${(c.text&&c.text.pos)==4?'selected':''}>正中</option><option value="5" ${(c.text&&c.text.pos)==5?'selected':''}>右中</option><option value="6" ${(c.text&&c.text.pos)==6?'selected':''}>左下</option><option value="7" ${(c.text&&c.text.pos)==7?'selected':''}>中下</option><option value="8" ${(c.text&&c.text.pos)==8?'selected':''}>右下</option></select></label>
+          <label class="field grow"><span>樣式</span><select id="edTextVariant"><option value="shadow" ${(c.text&&c.text.variant)==='shadow'?'selected':''}>陰影</option><option value="outline" ${(c.text&&c.text.variant)==='outline'?'selected':''}>描邊</option><option value="pill" ${(c.text&&c.text.variant)==='pill'?'selected':''}>膠囊底色</option></select></label>
+        </div>
+        <div class="row" style="gap:10px">
+          <label class="field grow"><span>大小 <b id="edTextSizeTxt">${c.text?c.text.size:72}</b></span><input type="range" id="edTextSize" min="36" max="160" step="2" value="${c.text?c.text.size:72}"></label>
+          <label class="field" style="width:30%"><span>顏色</span><input type="color" id="edTextColor" value="${c.text?c.text.color:'#ffffff'}"></label>
+        </div>
+        <div class="small">字型與粗細跟隨「標籤樣式」的設定。</div>
+      </div>
+    </div>
     <div class="row" style="gap:10px"><button class="btn danger grow" id="edDelete">🗑 刪除此素材</button></div>
   `);
   const pv=$('#pv'); const cv=$('#edPreview'); const ctx=cv.getContext('2d'); const W=cv.width,H=cv.height;
   let previewSrc=null, raf=null, playing=false;
-  const draw=()=>{ const lines=c.label.enabled?labelLines(c):null; if (c.kind==='image' && c.img) renderFrameTo(ctx,W,H,c.img,c.w,c.h,state.output.fit,lines,'clip:'+c.id); else if (previewSrc) renderFrameTo(ctx,W,H,pv,pv.videoWidth||c.w,pv.videoHeight||c.h,state.output.fit,lines,null); else { ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); } };
+  const draw=()=>{ const lines=clipLines(c); if (c.kind==='image' && c.img) renderFrameTo(ctx,W,H,c.img,c.w,c.h,state.output.fit,lines,'clip:'+c.id); else if (previewSrc) renderFrameTo(ctx,W,H,pv,pv.videoWidth||c.w,pv.videoHeight||c.h,state.output.fit,lines,null); else { ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); } };
   const seekTo=async (t)=>{ if (!isVideo) return; try{ pv.currentTime=t; await waitEvent(pv,'seeked',4000); }catch(e){} previewSrc=true; draw(); };
   const updTrim=()=>{ $('#edStartTxt').textContent=c.start.toFixed(2)+'s'; $('#edEndTxt').textContent=c.end.toFixed(2)+'s'; $('#edLenTxt').textContent='片段長度 '+fmtDur(c.end-c.start); const sel=$('#edSel'); sel.style.left=(c.start/c.duration*100)+'%'; sel.style.width=((c.end-c.start)/c.duration*100)+'%'; $('#edStart').value=c.start; $('#edEnd').value=c.end; updateSummary(); };
   if (isVideo){
@@ -1163,6 +1219,13 @@ function openEditor(id){
   $('#edFlag').addEventListener('change', (e)=>{ c.label.flag=e.target.value; draw(); });
   $('#edApplyPlaceAll').addEventListener('click', ()=>{ for (const o of state.clips){ o.label.place=c.label.place; o.label.flag=c.label.flag; } toast('已套用地點與國旗到全部素材'); });
   $('#edGeo').addEventListener('click', ()=>reverseGeocode(c, (names, cc)=>{ if (cc && !c.label.flag){ c.label.flag=cc; $('#edFlag').value=cc; } const box=$('#edGeoChips'); box.innerHTML=names.map(n=>`<button class="chip">${esc(n)}</button>`).join(''); $$('.chip',box).forEach(ch=>ch.addEventListener('click', ()=>{ c.label.place=ch.textContent; $('#edPlace').value=c.label.place; draw(); })); }));
+  if (!c.text) c.text={ on:false, content:'', pos:4, size:72, color:'#ffffff', variant:'shadow' };
+  $('#edTextOn').addEventListener('change', (e)=>{ c.text.on=e.target.checked; $('#edTextFields').classList.toggle('hidden', !c.text.on); draw(); });
+  $('#edText').addEventListener('input', (e)=>{ c.text.content=e.target.value; draw(); });
+  $('#edTextPos').addEventListener('change', (e)=>{ c.text.pos=+e.target.value; draw(); });
+  $('#edTextVariant').addEventListener('change', (e)=>{ c.text.variant=e.target.value; draw(); });
+  $('#edTextSize').addEventListener('input', (e)=>{ c.text.size=+e.target.value; $('#edTextSizeTxt').textContent=c.text.size; draw(); });
+  $('#edTextColor').addEventListener('input', (e)=>{ c.text.color=e.target.value; draw(); });
   $('#edDelete').addEventListener('click', ()=>{ closeSheet(); const i=state.clips.findIndex(x=>x.id===id); if (i>=0){ state.clips.splice(i,1); renderClips(); renderStylePreview(); } });
   $('#edDone').addEventListener('click', closeSheet);
   editorCleanup=()=>{ playing=false; if (raf) cancelAnimationFrame(raf); try{ pv.pause(); pv.removeAttribute('src'); pv.load(); }catch(e){} pv.muted=true; renderClips(); renderStylePreview(); };
@@ -1244,7 +1307,7 @@ function pickRecorderOptions(){
   if (!window.MediaRecorder) return null;
   const cands=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   const mime=cands.find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } });
-  const opts={}; if (mime) opts.mimeType=mime; const br=+state.output.bitrate||0; if (br>0){ opts.videoBitsPerSecond = state.output.res==='720' ? Math.round(br*0.6) : br; opts.audioBitsPerSecond=128000; }
+  const opts={}; if (mime) opts.mimeType=mime; const br=+state.output.bitrate||0; if (br>0){ opts.videoBitsPerSecond = Math.round(br*resScale()); opts.audioBitsPerSecond=128000; }
   return opts;
 }
 async function startExport(preview){
@@ -1299,7 +1362,7 @@ async function startExport(preview){
 const exportLog=[];
 async function runExport(signal, mode){
   mode=mode||{}; const preview=!!mode.preview; const recording=!preview;
-  const W=preview?540:(state.output.res==='720'?720:1080), H=W*16/9; const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
+  const W=preview?540:(RES_W[state.output.res]||1080), H=W*16/9; const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
   const ui={ bar: preview?'#pvBar':'#exBar', status: preview?'#pvStatus':'#exStatus' }; const setStatus=(t)=>{ const el=$(ui.status); if (el) el.textContent=t; };
   const trans=state.output.transition||'none'; const TD=Math.max(0.1,+state.output.transDur||0.5); const intro=st.intro&&st.intro.on ? st.intro : null; const introDur=intro ? (+intro.dur||2.5) : 0;
   const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
@@ -1361,7 +1424,7 @@ async function runExport(signal, mode){
   // WebCodecs engine: every drawn frame is encoded directly (H.264 at the chosen bitrate) and muxed by Mediabunny; nothing depends on MediaRecorder's
   // real-time capture, so no frames are dropped at stop(), the bitrate is honored and the timeline is exact. Audio is mixed offline from the decoded clips.
   const startWebCodecs=async ()=>{
-    const br=+state.output.bitrate||8000000;
+    const br=Math.round((+state.output.bitrate||8000000)*resScale());
     const vcodec=await MB.getFirstEncodableVideoCodec(['avc','hevc','vp9','av1'], {width:W, height:H, bitrate:br}); if (!vcodec) throw new Error('no encodable video codec');
     const acodec=await MB.getFirstEncodableAudioCodec(['aac','opus'], {numberOfChannels:2, sampleRate:48000, bitrate:128000}); if (!acodec) throw new Error('no encodable audio codec');
     wcOut=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}), target:new MB.BufferTarget()});
@@ -1429,7 +1492,7 @@ async function runExport(signal, mode){
     const isLast = i===state.clips.length-1; const tailFollows = recording && (+state.output.tail||0)>0; const outT=(t)=> (isLast && tailFollows) ? Infinity : t;
     if (clip.kind==='image'){
       if (!clip.img){ await loadClipInfo(clip); }
-      const lines=clip.label.enabled?labelLines(clip):null; const key='clip:'+clip.id; const start=performance.now(); const durMs=clip.duration*1000;
+      const lines=clipLines(clip); const key='clip:'+clip.id; const start=performance.now(); const durMs=clip.duration*1000;
       while (performance.now()-start < durMs){ if (signal.aborted) break; const el=(performance.now()-start)/1000; await frame(clip.img,clip.w,clip.h,lines,key,xf(el, outT(clip.duration-el))); setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
       lastArgs=[clip.img,clip.w,clip.h,lines,key]; snapshot(); elapsedBase+=clip.duration; fpsReport(`clip ${i+1} photo`);
     } else {
@@ -1448,7 +1511,7 @@ async function runExport(signal, mode){
       let moved=false, rvfcId=null; const onMoved=(mt,how)=>{ if (moved) return; moved=true; L(`clip ${i+1} moving after ${Math.round(performance.now()-tplay)}ms (${how}${mt!=null?' mediaTime='+mt.toFixed(3):''})`); startAudio(mt,how); };
       if (typeof v.requestVideoFrameCallback==='function'){ const onF=(now,md)=>{ if (moved || signal.aborted) return; if (md.mediaTime > c0+0.005) onMoved(md.mediaTime,'rvfc'); else rvfcId=v.requestVideoFrameCallback(onF); }; rvfcId=v.requestVideoFrameCallback(onF); }
       L(`clip ${i+1} play() resolved in ${Math.round(performance.now()-tplay)}ms at ${c0.toFixed(2)} audio=${buf?'buffer':'element'} muted=${v.muted} ctx=${ctxT()}`);
-      const lines=clip.label.enabled?labelLines(clip):null; const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
+      const lines=clipLines(clip); const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
       // iOS takes 0.2-0.45 s to really resume after play(). Keep showing the previous picture until the first new frame is presented, so the cut / crossfade
       // starts from a moving picture instead of a frozen first frame. (Dip-to-black: hold black, the previous clip already faded out.)
       if (lastArgs && typeof v.requestVideoFrameCallback==='function'){
@@ -1602,7 +1665,16 @@ $('#btnClearReport').addEventListener('click', ()=>{ $('#checkResults').innerHTM
 /* =========================================================
    Tabs & init
    ========================================================= */
-$$('.tabbar button').forEach(b=>b.addEventListener('click', ()=>{ $$('.tabbar button').forEach(x=>x.classList.toggle('active', x===b)); $$('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+b.dataset.tab)); if (b.dataset.tab==='style') renderStylePreview(); window.scrollTo(0,0); }));
+function goTab(name){ $$('.tabbar button').forEach(x=>x.classList.toggle('active', x.dataset.tab===name)); $$('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+name)); if (name==='style') renderStylePreview(); window.scrollTo(0,0); }
+$$('.tabbar button').forEach(b=>b.addEventListener('click', ()=>goTab(b.dataset.tab)));
+function setHome(on){ document.body.classList.toggle('home', !!on); const r=$('#homeResume'); if (r){ r.classList.toggle('hidden', !state.clips.length); r.textContent=`繼續編輯（${state.clips.length} 個素材）`; } }
+$('#homeStart').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); });
+$('#homeResume').addEventListener('click', ()=>{ setHome(false); goTab('clips'); });
+$('#homeSettings').addEventListener('click', ()=>{ setHome(false); goTab('check'); });
+$('#homeShare').addEventListener('click', ()=>shareApp());
+$('#brandHome').addEventListener('click', ()=>{ if (state.exporting) return; setHome(true); });
+$('#toStyle').addEventListener('click', ()=>goTab('style'));
+$('#toExport').addEventListener('click', ()=>goTab('export'));
 $('#envBadge').textContent = inArtifact ? '沙箱測試版' : isStandalone ? 'App 模式' : '本機處理';
 let orientHonoredSync=null; exifOrientationHonored.then(v=>{ orientHonoredSync=v; renderEnvChecks(); });
 initStyleUI(); initExportUI(); renderClips(); renderEnvChecks();
@@ -1610,8 +1682,10 @@ if (!inArtifact && 'serviceWorker' in navigator && location.protocol==='https:')
 // ---- self-update: the home-screen app can keep an old copy for a long time; check the server copy's version and offer a one-tap reload ----
 const APP_VERSION=(document.querySelector('meta[name=app-version]')||{}).content||'';
 $('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
-{ const appUrl='https://yvonneyen86-wq.github.io/travel-reels/'; const u=$('#shareUrl'); if (u) u.textContent=appUrl;
-  const b=$('#btnShareApp'); if (b) b.onclick=async()=>{ try{ if (navigator.share) await navigator.share({title:'Travel Reels 旅遊短片剪輯', text:'用 iPhone Safari 開啟，再「加入主畫面」就能當 App 用', url:appUrl}); else { await navigator.clipboard.writeText(appUrl); toast('已複製網址'); } }catch(e){ if (e && e.name!=='AbortError') { try{ await navigator.clipboard.writeText(appUrl); toast('已複製網址'); }catch(_){ } } } };
+const APP_URL='https://yvonneyen86-wq.github.io/travel-reels/';
+async function shareApp(){ try{ if (navigator.share) await navigator.share({title:'Travel Reels 旅遊短片剪輯', text:'用 iPhone Safari 開啟，再「加入主畫面」就能當 App 用', url:APP_URL}); else { await navigator.clipboard.writeText(APP_URL); toast('已複製網址'); } }catch(e){ if (e && e.name!=='AbortError') { try{ await navigator.clipboard.writeText(APP_URL); toast('已複製網址'); }catch(_){ } } } }
+{ const appUrl=APP_URL; const u=$('#shareUrl'); if (u) u.textContent=appUrl;
+  const b=$('#btnShareApp'); if (b) b.onclick=shareApp;
   const c=$('#btnCopyUrl'); if (c) c.onclick=async()=>{ try{ await navigator.clipboard.writeText(appUrl); toast('已複製網址'); }catch(e){ prompt('複製這個網址', appUrl); } }; }
 let updateOffered=false;
 async function checkForUpdate(){
