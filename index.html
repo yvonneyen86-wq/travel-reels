@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.16">
+<meta name="app-version" content="2.17">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1423,7 +1423,7 @@ function initExportUI(){
    ========================================================= */
 // One <video> per clip (up to 6) so every clip can be pre-rolled and paused at its trim start before recording. Chrome on iOS and in-app browsers run in a
 // WKWebView with a much smaller memory budget: six 4K decoders crash the tab at "開始輸出", so there only two slots are used (current + next, prepared while the current plays).
-const slots=[]; const LOW_MEM = isIOSChrome || inAppBrowser || (navigator.deviceMemory && navigator.deviceMemory<=3); const MAX_SLOTS = LOW_MEM ? 2 : 6;
+const slots=[]; const LOW_MEM = isIOSChrome || inAppBrowser || (navigator.deviceMemory && navigator.deviceMemory<=3); const MAX_SLOTS = LOW_MEM ? 2 : (isIOS ? 3 : 6);
 function getSlot(i){ while (slots.length<=i){ const v=document.createElement('video'); v.setAttribute('playsinline',''); v.playsInline=true; v.preload='auto'; v.className='vhid'; document.body.appendChild(v); slots.push(v); } return slots[i]; }
 getSlot(1);
 let actx=null, slotSources=null, slotGains=null, monitorGain=null, exportAbort=null, wakeLock=null;
