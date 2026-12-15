@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.10">
+<meta name="app-version" content="2.11">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -417,6 +417,9 @@ const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' 
 const isSafari = /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS/.test(ua);
 const inArtifact = !!(window.claude && typeof window.claude.use === 'function');
 const isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+// In-app browsers (LINE, Facebook, Instagram, Messenger, Threads, WeChat...) cannot add to the Home Screen and some block file saving: tell people to open in Safari / Chrome.
+const inAppBrowser = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|Threads|MicroMessenger|KAKAOTALK|Twitter|TikTok|Snapchat/i.test(ua);
+const isIOSChrome = isIOS && /CriOS/.test(ua);
 
 /* =========================================================
    Metadata parsers (pure JS, works on File/Blob)
@@ -818,6 +821,16 @@ function pickStarted(){ // shown until the picker hands the files over (change) 
   pickWaitTimer=setTimeout(()=>{ const onTap=(e)=>{ if (e.target.closest && e.target.closest('#loadBar')) return; if ($('#loadTxt').textContent.startsWith('相簿準備')) hideLoad(); document.removeEventListener('pointerdown', onTap, true); }; document.addEventListener('pointerdown', onTap, true); }, 1500);
 }
 $('#loadX').addEventListener('click', hideLoad);
+if (!inArtifact && !isStandalone && (inAppBrowser || isIOSChrome)){
+  const b=document.createElement('div'); b.className='note'; b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + var(--sat));z-index:40;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+  const msg = inAppBrowser
+    ? (isIOS ? '你正在 LINE／社群 App 的內建瀏覽器中。請點右下角（或右上角「…」）選「<b>用 Safari 開啟</b>」，才能加入主畫面與存回相簿。' : '你正在 App 的內建瀏覽器中。請點右上角「⋮」選「<b>在 Chrome 中開啟</b>」，才能加到主畫面與儲存影片。')
+    : '建議用 <b>Safari</b> 開啟這個網址，再按「分享 › 加入主畫面」；iPhone 上的 Chrome 部分功能不完整。';
+  b.innerHTML=`<span style="flex:1">${msg}</span><button class="btn sm" id="browserHintCopy">複製網址</button><button class="btn sm ghost" id="browserHintX">✕</button>`;
+  document.body.appendChild(b);
+  $('#browserHintCopy').addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText(APP_URL); toast('已複製，請貼到 Safari 開啟'); }catch(e){ prompt('複製這個網址', APP_URL); } });
+  $('#browserHintX').addEventListener('click', ()=>b.remove());
+}
 $('#filePick').addEventListener('cancel', hideLoad);
 async function addFiles(files){
   if (!files || !files.length){ hideLoad(); return; }
