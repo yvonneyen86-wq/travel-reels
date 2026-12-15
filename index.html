@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="1.6">
+<meta name="app-version" content="1.7">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -252,7 +252,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <div class="row between"><span>輸出時播放聲音</span><label class="switch"><input type="checkbox" id="exMonitor"><i></i></label></div>
       <details style="margin-top:12px"><summary>進階</summary>
         <label class="field"><span>錄製引擎</span><select id="exEngine"><option value="auto">自動（WebCodecs 直接編碼：位元率精準、結尾不掉格）</option><option value="mediarecorder">傳統 MediaRecorder（相容備用）</option></select></label>
-        <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps（iPhone 1080p 建議：編碼器跟得上，結尾不掉格）</option></select></label>
+        <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps（電影感；MediaRecorder 引擎時建議）</option></select></label>
         <label class="field"><span>結尾停留（補償 iOS 錄製尾端掉格）</span><select id="exTail"><option value="0">0 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option></select></label>
       </details>
     </div>
@@ -730,9 +730,9 @@ function guessCountry(gps){ if (!gps) return ''; for (const [c,a,b,x,y] of COUNT
 // Flag actually shown for a clip: its own choice, else the style's default (auto = guess from GPS)
 function clipFlag(clip, st=state.style){ if (clip.label.flag) return clip.label.flag; const d=st.defaultFlag||'auto'; if (d==='none') return ''; if (d==='auto') return guessCountry(clip.gps); return d; }
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps: isIOS?'24':'30', transition:'cross', transDur:'0.5' };
+const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps:'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
-try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } Object.assign(state.output, saved.output); } }catch(e){}
+try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } if (saved.output && saved.output.fpsMigrated===2){ if (saved.output.fps==='24') saved.output.fps='30'; saved.output.fpsMigrated=3; } Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
 function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
 let clipSeq=0;
@@ -1303,7 +1303,8 @@ async function runExport(signal, mode){
   const snapshot=()=>{ if (trans!=='cross') return; if (useGL) glSnapshot(); else snapshot2d(capCanvas); };
   let frameNo=0, fpsCount=0, fpsT=performance.now(), lastDraw=-1e9; const frameMs=1000/fps;
   // Pace drawing to the target fps: feeding the encoder at display rate (60) makes it fall behind and iOS then drops the backlog at stop().
-  const due=()=>{ const now=performance.now(); if (now-lastDraw < frameMs-1.5) return false; lastDraw = now; return true; };
+  // Schedule against an accumulating deadline with half-a-tick tolerance: on a 60 Hz display a plain "elapsed >= 1/fps" test lands 24 fps on every 3rd tick (= 20 fps, with 83 ms holds).
+  let nextDue=-1; const due=()=>{ const now=performance.now(); if (nextDue<0) nextDue=now; if (now < nextDue-6) return false; nextDue += frameMs; if (now-nextDue > frameMs*2) nextDue=now; lastDraw=now; return true; };
   let recStart=0; const globalT=()=> recStart ? (performance.now()-recStart)/1000 : 0;
   // Transition options for a frame: tIn = seconds since this clip started, tOut = seconds until it ends (Infinity if unknown). Also the global fade-in from black.
   const smooth=(x)=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
@@ -1436,9 +1437,17 @@ async function runExport(signal, mode){
       let moved=false, rvfcId=null; const onMoved=(mt,how)=>{ if (moved) return; moved=true; L(`clip ${i+1} moving after ${Math.round(performance.now()-tplay)}ms (${how}${mt!=null?' mediaTime='+mt.toFixed(3):''})`); startAudio(mt,how); };
       if (typeof v.requestVideoFrameCallback==='function'){ const onF=(now,md)=>{ if (moved || signal.aborted) return; if (md.mediaTime > c0+0.005) onMoved(md.mediaTime,'rvfc'); else rvfcId=v.requestVideoFrameCallback(onF); }; rvfcId=v.requestVideoFrameCallback(onF); }
       L(`clip ${i+1} play() resolved in ${Math.round(performance.now()-tplay)}ms at ${c0.toFixed(2)} audio=${buf?'buffer':'element'} muted=${v.muted} ctx=${ctxT()}`);
-      const lines=clip.label.enabled?labelLines(clip):null; const hardStop=performance.now()+(clip.end-c0)*1000+2500; let reason='end'; const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
+      const lines=clip.label.enabled?labelLines(clip):null; const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
+      // iOS takes 0.2-0.45 s to really resume after play(). Keep showing the previous picture until the first new frame is presented, so the cut / crossfade
+      // starts from a moving picture instead of a frozen first frame. (Dip-to-black: hold black, the previous clip already faded out.)
+      if (lastArgs && typeof v.requestVideoFrameCallback==='function'){
+        const holdStart=performance.now(); const holdOpts = trans==='fade' ? {mul:0} : {};
+        while (!moved && !signal.aborted && performance.now()-holdStart<700){ await frame(...lastArgs, Object.assign({}, holdOpts)); await nextFrame(); }
+        L(`clip ${i+1} held previous picture ${Math.round(performance.now()-holdStart)}ms${moved?'':' (timeout)'}`);
+      }
+      const tStart=performance.now(); const hardStop=tStart+(clip.end-v.currentTime)*1000+2500; let reason='end';
       while (!signal.aborted){
-        await frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null,xf((performance.now()-tplay)/1000, outT(clip.end-v.currentTime)));
+        await frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null,xf((performance.now()-tStart)/1000, outT(clip.end-v.currentTime)));
         if (!moved && ((v.currentTime-c0>0.02 && performance.now()-tplay>fallbackMs) || performance.now()-tplay>1500)) onMoved(null,'currentTime');
         setProgress(Math.max(0, v.currentTime-clip.start), label);
         if (v.currentTime>=clip.end-0.03){ reason='reached end'; break; } if (v.ended){ reason='ended event'; break; } if (performance.now()>hardStop){ reason='hard stop (video stalled?)'; break; }
