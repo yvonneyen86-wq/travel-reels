@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="1.2">
+<meta name="app-version" content="1.3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -246,7 +246,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <label class="field"><span>原音擷取方式</span><select id="exAudio"><option value="decode">預先解碼音訊（預設；抽出音軌解碼，音畫逐格對齊）</option><option value="element">從播放中的影片取音（備用；iOS 上聲音會晚約 0.4 秒）</option></select></label>
       <div class="row between"><span>輸出時播放聲音</span><label class="switch"><input type="checkbox" id="exMonitor"><i></i></label></div>
       <details style="margin-top:12px"><summary>進階</summary>
-        <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps</option></select></label>
+        <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps（iPhone 1080p 建議：編碼器跟得上，結尾不掉格）</option></select></label>
         <label class="field"><span>結尾停留（補償 iOS 錄製尾端掉格）</span><select id="exTail"><option value="0">0 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option></select></label>
       </details>
     </div>
@@ -712,9 +712,9 @@ function applyLabelPreset(id){ const p=LABEL_PRESETS.find(x=>x.id===id); if (!p)
 // Country flags for the place label (regional-indicator emoji from an ISO 3166-1 alpha-2 code)
 const FLAGS=[['TW','台灣'],['JP','日本'],['KR','韓國'],['TH','泰國'],['VN','越南'],['SG','新加坡'],['MY','馬來西亞'],['ID','印尼'],['PH','菲律賓'],['HK','香港'],['MO','澳門'],['CN','中國'],['US','美國'],['CA','加拿大'],['GB','英國'],['FR','法國'],['DE','德國'],['IT','義大利'],['ES','西班牙'],['PT','葡萄牙'],['NL','荷蘭'],['CH','瑞士'],['AT','奧地利'],['CZ','捷克'],['GR','希臘'],['TR','土耳其'],['AU','澳洲'],['NZ','紐西蘭'],['AE','阿聯'],['IN','印度'],['MV','馬爾地夫'],['IS','冰島'],['NO','挪威'],['SE','瑞典'],['FI','芬蘭'],['DK','丹麥'],['MX','墨西哥'],['BR','巴西'],['EG','埃及'],['ZA','南非']];
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', fps:'30', transition:'cross', transDur:'0.5' };
+const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', fps: isIOS?'24':'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
-try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; Object.assign(state.output, saved.output); } }catch(e){}
+try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
 function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
 let clipSeq=0;
@@ -1398,7 +1398,7 @@ async function runExport(signal, mode){
   if (tail>0 && lastArgs && !signal.aborted){ const tS=performance.now(), tEnd=tS+tail*1000; setStatus('結尾停留…'); while (performance.now()<tEnd && !signal.aborted){ const k = trans==='none' ? 1 : Math.max(0, 1-(performance.now()-tS)/(tail*1000)); frame(...lastArgs, {mul:k}); await nextFrame(); } endOpts = trans==='none' ? null : {mul:0}; fpsReport('tail'); }
   // Drain: stop feeding frames and give the encoder/muxer time to catch up, otherwise iOS discards whatever is still queued at stop().
   // Drain: keep feeding the (static) last frame so the encoder finalizes everything before it; whatever iOS drops at stop() falls inside this padding.
-  if (!signal.aborted){ setStatus('寫入中…'); const tD=performance.now(); let n=0; while (performance.now()-tD<2200 && !signal.aborted){ if (lastArgs) frame(...lastArgs, endOpts); n++; await nextFrame(); } L(`drain 2.2s done (${n} frames fed)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
+  if (!signal.aborted){ const recSec=(performance.now()-recStart)/1000; const drainMs=Math.round(2200+120*recSec); const tD=performance.now(); let n=0; while (performance.now()-tD<drainMs && !signal.aborted){ if (lastArgs) frame(...lastArgs, endOpts); n++; setStatus(`寫入中… ${Math.ceil((drainMs-(performance.now()-tD))/1000)} 秒`); await nextFrame(); } L(`drain ${(drainMs/1000).toFixed(1)}s done (${n} frames fed, recorded ${recSec.toFixed(1)}s)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
   if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear();
   const type=rec.mimeType || (opts&&opts.mimeType) || 'video/mp4';
   if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} }
@@ -1412,7 +1412,8 @@ try{ const last=localStorage.getItem('travelreels.lastlog'); if (last && !export
 $('#btnCopyLog').addEventListener('click', async ()=>{ const text=exportLog.join('\n'); try{ await navigator.clipboard.writeText(text); toast('已複製輸出紀錄'); }catch(e){ const ta=$('#reportText'); ta.value=text; ta.classList.remove('hidden'); toast('無法自動複製，請到「檢測」頁底部的文字框長按複製', 4000); } });
 function showResult(blob){
   const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
-  const secs=totalLen()+(+state.output.tail||0); $('#exResultInfo').textContent=`${fmtBytes(blob.size)} · ${secs>0?(blob.size*8/secs/1e6).toFixed(1)+' Mbps · ':''}${blob.type||'video'}`;
+  const want=+state.output.bitrate||0; const info=(secs)=>`${fmtBytes(blob.size)} · ${secs>0?'實際 '+(blob.size*8/secs/1e6).toFixed(1)+' Mbps':''}${want?'（設定 '+(want/1e6)+' Mbps）':'（瀏覽器預設）'} · ${fmtDur(secs)}`;
+  $('#exResultInfo').textContent=info(totalLen()+(+state.output.tail||0)); v.onloadedmetadata=()=>{ if (isFinite(v.duration) && v.duration>0) $('#exResultInfo').textContent=info(v.duration); };
   $('#exResultCard').classList.remove('hidden');
   const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
   const dl=$('#btnDownload'); dl.href=v.src; dl.download=name; dl.classList.toggle('hidden', inArtifact);
