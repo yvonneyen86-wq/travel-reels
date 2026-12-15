@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.13">
+<meta name="app-version" content="2.14">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -171,9 +171,10 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
 <main>
   <!-- ===== 素材 ===== -->
   <section id="tab-clips" class="tab active">
-    <div class="row" style="gap:8px;margin-bottom:12px">
+    <div class="row" style="gap:8px;margin-bottom:4px">
       <button class="btn primary big grow" id="btnPick">＋ 選擇照片／影片</button>
     </div>
+      <div class="muted" style="font-size:12px;margin:0 2px 12px;line-height:1.5">選好按 ✓ 後，相簿畫面會停留一下（iPhone 正在轉檔，影片多時約一分鐘），請耐心等候，回到這裡就會開始讀取。</div>
     <div class="row between wrap" style="margin-bottom:10px">
       <div class="muted" id="clipSummary">尚未加入素材</div>
       <div class="row" style="gap:6px">
@@ -816,9 +817,21 @@ let clipSeq=0;
 let pickWaitTimer=null;
 function showLoad(txt, sub, frac){ const b=$('#loadBar'); b.classList.add('show'); $('#loadTxt').textContent=txt; $('#loadSub').textContent=sub||''; $('#loadFill').style.width = frac==null ? '0%' : Math.round(frac*100)+'%'; }
 function hideLoad(){ $('#loadBar').classList.remove('show'); if (pickWaitTimer){ clearTimeout(pickWaitTimer); pickWaitTimer=null; } }
-function pickStarted(){ // shown until the picker hands the files over (change) or is cancelled; a tap anywhere on the page also dismisses it
-  showLoad('請在相簿選取素材', '選好按 ✓ 後，iPhone 會先轉檔才交給 App：畫面可能停在相簿約一分鐘而沒有進度顯示，這是正常的，請耐心等候；回到這裡就會開始讀取', null);
-  pickWaitTimer=setTimeout(()=>{ const onTap=(e)=>{ if (e.target.closest && e.target.closest('#loadBar')) return; if ($('#loadTxt').textContent.startsWith('相簿準備')) hideLoad(); document.removeEventListener('pointerdown', onTap, true); }; document.addEventListener('pointerdown', onTap, true); }, 1500);
+let pickCleanup=null;
+function pickStarted(){ // The spinner must appear only AFTER the person taps ✓ in the photo picker (while iOS converts the files), not before the picker opens.
+  // iOS gives no event for "picker closed", so several signals are watched: window focus / visibility / pageshow, a requestAnimationFrame gap (the page is
+  // paused under the picker) and document.hasFocus() flipping back. Each is ignored during the first 800 ms (the tap itself fires focus).
+  if (pickCleanup) pickCleanup();
+  const t0=performance.now(); let done=false, shown=false;
+  const trigger=(why)=>{ if (done || shown || performance.now()-t0<800) return; shown=true;
+    showLoad('正在從相簿匯入…', 'iPhone 會先轉檔再交給 App；影片多時約需一分鐘，請勿離開或切換 App', null);
+    setTimeout(()=>{ const onTap=(e)=>{ if (e.target.closest && e.target.closest('#loadBar')) return; if (!done && $('#loadTxt').textContent.startsWith('正在從相簿')) hideLoad(); document.removeEventListener('pointerdown', onTap, true); }; document.addEventListener('pointerdown', onTap, true); }, 1500); };
+  const onFocus=()=>trigger('focus'); const onVis=()=>{ if (!document.hidden) trigger('visibility'); }; const onShow=()=>trigger('pageshow');
+  window.addEventListener('focus', onFocus); document.addEventListener('visibilitychange', onVis); window.addEventListener('pageshow', onShow);
+  let last=performance.now(); const raf=()=>{ if (done) return; const now=performance.now(); if (now-last>400) trigger('raf-gap'); last=now; requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+  let hadFocus=document.hasFocus(); const poll=setInterval(()=>{ const f=document.hasFocus(); if (!hadFocus && f) trigger('hasFocus'); hadFocus=f; }, 250);
+  const safety=setTimeout(()=>{ if (!done) pickCleanup(); if (!done) hideLoad(); }, 180000);
+  pickCleanup=()=>{ done=true; window.removeEventListener('focus', onFocus); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pageshow', onShow); clearInterval(poll); clearTimeout(safety); pickCleanup=null; };
 }
 $('#loadX').addEventListener('click', hideLoad);
 if (!inArtifact && !isStandalone && (inAppBrowser || isIOSChrome)){
@@ -831,8 +844,9 @@ if (!inArtifact && !isStandalone && (inAppBrowser || isIOSChrome)){
   $('#browserHintCopy').addEventListener('click', async ()=>{ try{ await navigator.clipboard.writeText(APP_URL); toast('已複製，請貼到 Safari 開啟'); }catch(e){ prompt('複製這個網址', APP_URL); } });
   $('#browserHintX').addEventListener('click', ()=>b.remove());
 }
-$('#filePick').addEventListener('cancel', hideLoad);
+$('#filePick').addEventListener('cancel', ()=>{ if (pickCleanup) pickCleanup(); hideLoad(); });
 async function addFiles(files){
+  if (pickCleanup) pickCleanup();
   if (!files || !files.length){ hideLoad(); return; }
   const added=[]; let n=0;
   for (const file of files){
