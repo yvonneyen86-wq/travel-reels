@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.14">
+<meta name="app-version" content="2.15">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -141,6 +141,21 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
 .homeScreen .feats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:22px}
 .homeScreen .feats span{font-size:12px;color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
 .homeScreen .ft{text-align:center}
+.homeScreen .install{display:none;margin-top:12px;color:var(--fg2);font-size:13px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:9px 16px}
+body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:8px}
+.a2hs{position:fixed;left:0;right:0;bottom:0;z-index:60;display:none;flex-direction:column;background:#141a2a;border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 18px calc(18px + var(--sab));box-shadow:0 -12px 40px rgba(0,0,0,.5);animation:a2up .35s ease-out}
+.a2hs.show{display:flex}
+@keyframes a2up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.a2hs h3{margin:0 0 4px;font-size:17px}
+.a2hs .steps{display:flex;flex-direction:column;gap:10px;margin:12px 0 6px}
+.a2hs .step{display:flex;align-items:center;gap:12px;font-size:14px;line-height:1.4}
+.a2hs .step .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.a2hs .step .ic{flex:none;width:34px;height:34px;border-radius:9px;background:var(--bg3);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:#5aa0ff}
+.a2hs .step .ic svg{width:20px;height:20px}
+.a2hs .arrow{align-self:center;margin-top:8px;font-size:26px;color:#5aa0ff;animation:a2b .9s ease-in-out infinite}
+.a2hs.top .arrow{order:-1;transform:rotate(180deg)}
+@keyframes a2b{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+.a2hs .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
 .homeScreen .ft .small{display:block;margin-top:10px}
 .btn.xl{width:100%;padding:18px;font-size:18px;border-radius:999px}
 </style>
@@ -160,8 +175,16 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
     <button class="btn primary xl" id="homeStart">＋ 製作旅遊短片</button>
     <button class="btn big hidden" id="homeResume" style="margin-top:10px;border-radius:999px"></button>
     <span class="small">從相簿選照片與影片，一分鐘輸出 9:16 短片。所有處理都在手機本機完成。</span>
+    <button class="install" id="homeInstall">📲 加入主畫面，當 App 用</button>
   </div>
 </section>
+<div class="a2hs" id="a2hs" role="dialog" aria-label="加入主畫面">
+  <h3>把 Travel Reels 加到主畫面</h3>
+  <div class="muted" style="font-size:13px">像 App 一樣全螢幕開啟、可離線使用，輸出後一鍵存回相簿。</div>
+  <div class="steps" id="a2hsSteps"></div>
+  <div class="acts"><button class="btn sm ghost" id="a2hsNever">不再提示</button><button class="btn sm primary" id="a2hsOk">知道了</button></div>
+  <div class="arrow" id="a2hsArrow">⬇︎</div>
+</div>
 <div class="loadbar" id="loadBar"><div class="spin"></div><div class="txt"><span id="loadTxt"></span><span class="sub" id="loadSub"></span><div class="bar"><i id="loadFill"></i></div></div><button class="x" id="loadX">✕</button></div>
 <header class="top">
   <div class="brand" id="brandHome" role="button">🎬 Travel Reels <span class="small" id="verBadge" style="font-weight:400"></span></div>
@@ -1774,6 +1797,49 @@ $('#homeStart').addEventListener('click', ()=>{ $('#filePick').value=''; $('#fil
 $('#homeResume').addEventListener('click', ()=>{ setHome(false); goTab('clips'); });
 $('#homeSettings').addEventListener('click', ()=>{ setHome(false); goTab('check'); });
 $('#homeShare').addEventListener('click', ()=>shareApp());
+// ---- Add to Home Screen guide ----
+const A2HS_KEY='travelreels.a2hs.never';
+let deferredInstall=null;
+const SHARE_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>';
+const PLUS_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const DOTS_SVG='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+function a2hsSteps(){
+  const isIPad = /iPad/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if (isIOS && !isIOSChrome) return {top:isIPad, steps:[
+    [SHARE_SVG, isIPad ? '點 Safari 右上角的「分享」按鈕' : '點 Safari <b>下方中間</b>的「分享」按鈕'],
+    [PLUS_SVG, '往下滑，選「<b>加入主畫面</b>」'],
+    [null, '右上角按「<b>加入</b>」，主畫面就會出現 Travel Reels 圖示']]};
+  if (isIOSChrome) return {top:true, steps:[
+    [SHARE_SVG, '點網址列右邊的「分享」按鈕'],
+    [PLUS_SVG, '選「<b>加入主畫面</b>」，再按「加入」'],
+    [null, '建議改用 Safari 開啟，功能最完整']]};
+  return {top:true, steps:[
+    [DOTS_SVG, '點右上角的「⋮」選單'],
+    [PLUS_SVG, '選「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」'],
+    [null, '按「安裝」即可']]};
+}
+function showA2HS(force){
+  if (inArtifact || isStandalone) return;
+  if (!force && localStorage.getItem(A2HS_KEY)) return;
+  if (deferredInstall){ deferredInstall.prompt(); deferredInstall.userChoice.then(r=>{ if (r && r.outcome==='accepted') toast('已安裝到主畫面'); deferredInstall=null; document.body.classList.toggle('caninstall', false); }); return; }
+  const g=a2hsSteps(); const box=$('#a2hs'); box.classList.toggle('top', !!g.top);
+  $('#a2hsSteps').innerHTML=g.steps.map((st,i)=>`<div class="step"><span class="n">${i+1}</span>${st[0]?`<span class="ic">${st[0]}</span>`:''}<span>${st[1]}</span></div>`).join('');
+  box.classList.add('show');
+}
+function hideA2HS(){ $('#a2hs').classList.remove('show'); }
+$('#a2hsOk').addEventListener('click', hideA2HS);
+$('#a2hsNever').addEventListener('click', ()=>{ localStorage.setItem(A2HS_KEY,'1'); hideA2HS(); toast('可隨時從起始頁的「加入主畫面」再打開說明'); });
+$('#homeInstall').addEventListener('click', ()=>showA2HS(true));
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredInstall=e; document.body.classList.toggle('caninstall', true); });
+window.addEventListener('appinstalled', ()=>{ deferredInstall=null; document.body.classList.toggle('caninstall', false); hideA2HS(); toast('已安裝到主畫面'); });
+if (!inArtifact && !isStandalone && !inAppBrowser){
+  document.body.classList.toggle('caninstall', true);
+  // first visits: show the guide once per session after the start page has been seen for a moment
+  if (!localStorage.getItem(A2HS_KEY) && !sessionStorage.getItem('travelreels.a2hs.shown')){
+    sessionStorage.setItem('travelreels.a2hs.shown','1');
+    setTimeout(()=>{ if (document.body.classList.contains('home')) showA2HS(false); }, 1800);
+  }
+}
 $('#brandHome').addEventListener('click', ()=>{ if (state.exporting) return; setHome(true); });
 $('#toStyle').addEventListener('click', ()=>goTab('style'));
 $('#toExport').addEventListener('click', ()=>goTab('export'));
