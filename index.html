@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.12">
+<meta name="app-version" content="2.13">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -817,7 +817,7 @@ let pickWaitTimer=null;
 function showLoad(txt, sub, frac){ const b=$('#loadBar'); b.classList.add('show'); $('#loadTxt').textContent=txt; $('#loadSub').textContent=sub||''; $('#loadFill').style.width = frac==null ? '0%' : Math.round(frac*100)+'%'; }
 function hideLoad(){ $('#loadBar').classList.remove('show'); if (pickWaitTimer){ clearTimeout(pickWaitTimer); pickWaitTimer=null; } }
 function pickStarted(){ // shown until the picker hands the files over (change) or is cancelled; a tap anywhere on the page also dismisses it
-  showLoad('相簿準備檔案中…', '按 ✓ 之後 iPhone 會先轉檔再交給 App；影片多時可能要等一分鐘左右，請勿離開', null);
+  showLoad('請在相簿選取素材', '選好按 ✓ 後，iPhone 會先轉檔才交給 App：畫面可能停在相簿約一分鐘而沒有進度顯示，這是正常的，請耐心等候；回到這裡就會開始讀取', null);
   pickWaitTimer=setTimeout(()=>{ const onTap=(e)=>{ if (e.target.closest && e.target.closest('#loadBar')) return; if ($('#loadTxt').textContent.startsWith('相簿準備')) hideLoad(); document.removeEventListener('pointerdown', onTap, true); }; document.addEventListener('pointerdown', onTap, true); }, 1500);
 }
 $('#loadX').addEventListener('click', hideLoad);
