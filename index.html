@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.17">
+<meta name="app-version" content="2.18">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -140,6 +140,10 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
 .homeScreen .tag{display:block;background:none;border:0;padding:0;font-size:15px;color:var(--fg2);margin-top:14px;letter-spacing:1px}
 .homeScreen .feats{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:22px}
 .homeScreen .feats span{font-size:12px;color:var(--fg2);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.android-only{display:none}
+html.android .android-only{display:flex}
+html.android div.android-only.muted{display:block}
+html.android .ios-only{display:none}
 .homeScreen .ft{text-align:center}
 .homeScreen .install{display:none;margin-top:12px;color:var(--fg2);font-size:13px;background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:9px 16px}
 body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:8px}
@@ -198,7 +202,9 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
     <div class="row" style="gap:8px;margin-bottom:4px">
       <button class="btn primary big grow" id="btnPick">＋ 選擇照片／影片</button>
     </div>
-      <div class="muted" style="font-size:12px;margin:0 2px 12px;line-height:1.5">選好按 ✓ 後，相簿畫面會停留一下（iPhone 正在轉檔，影片多時約一分鐘），請耐心等候，回到這裡就會開始讀取。</div>
+    <div class="row android-only" style="gap:8px;margin-bottom:4px"><button class="btn grow" id="btnPickImg">🖼 只選照片</button><button class="btn grow" id="btnPickVid">🎬 只選影片</button></div>
+      <div class="muted ios-only" style="font-size:12px;margin:0 2px 12px;line-height:1.5">選好按 ✓ 後，相簿畫面會停留一下（iPhone 正在轉檔，影片多時約一分鐘），請耐心等候，回到這裡就會開始讀取。</div>
+      <div class="muted android-only" style="font-size:12px;margin:0 2px 12px;line-height:1.5">若開到的是「我的檔案」而不是相簿，請改用「只選照片」或「只選影片」，會直接開啟圖庫；或在檔案畫面左上角 ☰ 選「圖庫／媒體」。</div>
     <div class="row between wrap" style="margin-bottom:10px">
       <div class="muted" id="clipSummary">尚未加入素材</div>
       <div class="row" style="gap:6px">
@@ -412,6 +418,8 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
 <div class="sheet" id="sheet"><div class="handle"></div><div id="sheetBody"></div></div>
 <div id="toast"></div>
 <input type="file" id="filePick" accept="image/*,video/*" multiple class="hidden">
+<input type="file" id="filePickImg" accept="image/*" multiple class="hidden">
+<input type="file" id="filePickVid" accept="video/*" multiple class="hidden">
 <input type="file" id="checkPick" accept="image/*,video/*" multiple class="hidden">
 <video id="pv" class="vhid" playsinline muted preload="auto"></video>
 
@@ -447,6 +455,9 @@ const isStandalone = window.navigator.standalone === true || (window.matchMedia 
 // In-app browsers (LINE, Facebook, Instagram, Messenger, Threads, WeChat...) cannot add to the Home Screen and some block file saving: tell people to open in Safari / Chrome.
 const inAppBrowser = /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Messenger|Threads|MicroMessenger|KAKAOTALK|Twitter|TikTok|Snapchat/i.test(ua);
 const isIOSChrome = isIOS && /CriOS/.test(ua);
+const isAndroid = /Android/i.test(ua) && !isIOS;
+const isSamsungBrowser = /SamsungBrowser/i.test(ua);
+if (isAndroid) document.documentElement.classList.add('android');
 
 /* =========================================================
    Metadata parsers (pure JS, works on File/Blob)
@@ -1203,6 +1214,9 @@ $('#clipList').addEventListener('click', (e)=>{
 });
 $('#clipList').addEventListener('change', (e)=>{ const inp=e.target.closest('input[data-act=label]'); if (!inp) return; const id=e.target.closest('.clip').dataset.id; const c=state.clips.find(x=>x.id===id); if (c){ c.label.enabled=inp.checked; updateSummary(); } });
 $('#btnPick').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); pickStarted(); });
+$('#btnPickImg').addEventListener('click', ()=>{ $('#filePickImg').value=''; $('#filePickImg').click(); pickStarted(); });
+$('#btnPickVid').addEventListener('click', ()=>{ $('#filePickVid').value=''; $('#filePickVid').click(); pickStarted(); });
+for (const id of ['#filePickImg','#filePickVid']){ $(id).addEventListener('change', (e)=>{ const fl=Array.from(e.target.files||[]); if (fl.length){ setHome(false); goTab('clips'); addFiles(fl); } else { if (pickCleanup) pickCleanup(); hideLoad(); } }); $(id).addEventListener('cancel', ()=>{ if (pickCleanup) pickCleanup(); hideLoad(); }); }
 $('#filePick').addEventListener('change', (e)=>{ const fl=Array.from(e.target.files||[]); if (fl.length){ setHome(false); goTab('clips'); } addFiles(fl); });
 $('#btnSort').addEventListener('click', ()=>{ state.autoSort=true; sortClips(); renderClips(); toast('已依拍攝時間排序'); });
 $('#btnClear').addEventListener('click', ()=>{ if (!state.clips.length) return; openConfirm('清空所有素材？', ()=>{ for (const c of state.clips){ try{URL.revokeObjectURL(c.url);}catch(e){} } state.clips=[]; renderClips(); renderStylePreview(); }); });
@@ -1853,6 +1867,10 @@ function a2hsSteps(){
     [SHARE_SVG, '點網址列右邊的「分享」按鈕'],
     [PLUS_SVG, '選「<b>加入主畫面</b>」，再按「加入」'],
     [null, '建議改用 Safari 開啟，功能最完整']]};
+  if (isSamsungBrowser) return {top:false, steps:[
+    [DOTS_SVG, '點<b>下方右邊</b>的「☰」選單'],
+    [PLUS_SVG, '選「<b>新增頁面至</b>」→「<b>主畫面</b>」'],
+    [null, '按「新增」即可']]};
   return {top:true, steps:[
     [DOTS_SVG, '點右上角的「⋮」選單'],
     [PLUS_SVG, '選「<b>加到主畫面</b>」或「<b>安裝應用程式</b>」'],
