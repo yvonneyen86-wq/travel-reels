@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
+<meta name="app-version" content="1.2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -121,7 +122,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
 </head>
 <body>
 <header class="top">
-  <div class="brand">🎬 Travel Reels</div>
+  <div class="brand">🎬 Travel Reels <span class="small" id="verBadge" style="font-weight:400"></span></div>
   <div class="row" style="gap:6px"><span class="badge" id="envBadge">…</span></div>
 </header>
 
@@ -235,6 +236,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
     <h2>輸出設定</h2>
     <div class="card">
       <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option></select></label>
+      <label class="field"><span>畫質／檔案大小 <b class="muted" id="exSizeEst"></b></span><select id="exBitrate"><option value="3500000">省空間（3.5 Mbps，約 26 MB/分鐘）</option><option value="5000000">標準（5 Mbps，約 38 MB/分鐘）</option><option value="8000000">高畫質（8 Mbps，約 60 MB/分鐘）</option><option value="12000000">最高（12 Mbps，約 90 MB/分鐘）</option><option value="0">瀏覽器預設（iPhone 約 13 Mbps）</option></select></label>
       <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="cover">填滿裁切（橫式會裁左右）</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
       <label class="field"><span>照片預設秒數</span><select id="exPhotoDur"><option value="2">2 秒</option><option value="3">3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option></select></label>
       <div class="row" style="gap:10px">
@@ -244,8 +246,6 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <label class="field"><span>原音擷取方式</span><select id="exAudio"><option value="decode">預先解碼音訊（預設；抽出音軌解碼，音畫逐格對齊）</option><option value="element">從播放中的影片取音（備用；iOS 上聲音會晚約 0.4 秒）</option></select></label>
       <div class="row between"><span>輸出時播放聲音</span><label class="switch"><input type="checkbox" id="exMonitor"><i></i></label></div>
       <details style="margin-top:12px"><summary>進階</summary>
-        <div class="row between" style="margin-top:8px"><span>指定位元率（iOS 建議關閉）</span><label class="switch"><input type="checkbox" id="exSetBitrate"><i></i></label></div>
-        <label class="field"><span>位元率</span><select id="exBitrate"><option value="6000000">6 Mbps</option><option value="10000000" selected>10 Mbps</option><option value="16000000">16 Mbps</option></select></label>
         <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps</option></select></label>
         <label class="field"><span>結尾停留（補償 iOS 錄製尾端掉格）</span><select id="exTail"><option value="0">0 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option></select></label>
       </details>
@@ -712,9 +712,9 @@ function applyLabelPreset(id){ const p=LABEL_PRESETS.find(x=>x.id===id); if (!p)
 // Country flags for the place label (regional-indicator emoji from an ISO 3166-1 alpha-2 code)
 const FLAGS=[['TW','台灣'],['JP','日本'],['KR','韓國'],['TH','泰國'],['VN','越南'],['SG','新加坡'],['MY','馬來西亞'],['ID','印尼'],['PH','菲律賓'],['HK','香港'],['MO','澳門'],['CN','中國'],['US','美國'],['CA','加拿大'],['GB','英國'],['FR','法國'],['DE','德國'],['IT','義大利'],['ES','西班牙'],['PT','葡萄牙'],['NL','荷蘭'],['CH','瑞士'],['AT','奧地利'],['CZ','捷克'],['GR','希臘'],['TR','土耳其'],['AU','澳洲'],['NZ','紐西蘭'],['AE','阿聯'],['IN','印度'],['MV','馬爾地夫'],['IS','冰島'],['NO','挪威'],['SE','瑞典'],['FI','芬蘭'],['DK','丹麥'],['MX','墨西哥'],['BR','巴西'],['EG','埃及'],['ZA','南非']];
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, setBitrate:!isIOS, bitrate:'10000000', fps:'30', transition:'cross', transDur:'0.5' };
+const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', fps:'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
-try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output) Object.assign(state.output, saved.output); }catch(e){}
+try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
 function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
 let clipSeq=0;
@@ -784,6 +784,7 @@ function totalLen(){ return state.clips.reduce((s,c)=>s+clipLen(c),0) + introLen
 function updateSummary(){
   $('#clipSummary').textContent = state.clips.length ? `${state.clips.length} 個素材 · 共 ${fmtDur(totalLen())}` : '尚未加入素材';
   $('#exTotal').textContent = `${Math.round(totalLen())} 秒 · ${state.clips.length} 個素材 · ${state.clips.filter(c=>c.label.enabled).length} 個有標籤${introLen()?' · 含片頭 '+introLen()+' 秒':''}`;
+  { const br=+state.output.bitrate||13000000; const vb = state.output.res==='720' ? br*0.6 : br; const secs=totalLen()+(+state.output.tail||0); const est=$('#exSizeEst'); if (est) est.textContent = state.clips.length ? `（預估 ${fmtBytes(secs*(vb+128000)/8)}）` : ''; }
   $('#btnExport').disabled = !state.clips.length || state.exporting; const bp=$('#btnPreview'); if (bp) bp.disabled = !state.clips.length || state.exporting;
 }
 function labelLines(clip, st=state.style){
@@ -1193,9 +1194,9 @@ function initStyleUI(){
 }
 function initExportUI(){
   const o=state.output;
-  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exSetBitrate').checked=o.setBitrate; $('#exBitrate').value=o.bitrate; $('#exFps').value=o.fps; $('#exTail').value=o.tail; $('#exTrans').value=o.transition||'cross'; $('#exTransDur').value=String(o.transDur||'0.5'); persist(); renderStylePreview(); updateSummary(); };
+  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exBitrate').value=String(o.bitrate); $('#exFps').value=o.fps; $('#exTail').value=o.tail; $('#exTrans').value=o.transition||'cross'; $('#exTransDur').value=String(o.transDur||'0.5'); persist(); renderStylePreview(); updateSummary(); };
   const bind=(sel,key)=>{ $(sel).addEventListener('change',(e)=>{ o[key]= e.target.type==='checkbox'?e.target.checked:e.target.value; sync(); }); };
-  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exSetBitrate','setBitrate'); bind('#exBitrate','bitrate'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
+  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exBitrate','bitrate'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
   sync();
 }
 
@@ -1211,7 +1212,7 @@ function pickRecorderOptions(){
   if (!window.MediaRecorder) return null;
   const cands=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
   const mime=cands.find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } });
-  const opts={}; if (mime) opts.mimeType=mime; if (state.output.setBitrate) opts.videoBitsPerSecond=+state.output.bitrate;
+  const opts={}; if (mime) opts.mimeType=mime; const br=+state.output.bitrate||0; if (br>0){ opts.videoBitsPerSecond = state.output.res==='720' ? Math.round(br*0.6) : br; opts.audioBitsPerSecond=128000; }
   return opts;
 }
 async function startExport(preview){
@@ -1259,7 +1260,7 @@ async function runExport(signal, mode){
   const trans=state.output.transition||'none'; const TD=Math.max(0.1,+state.output.transDur||0.5); const intro=st.intro&&st.intro.on ? st.intro : null; const introDur=intro ? (+intro.dur||2.5) : 0;
   const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
   const ctxT=()=> actx ? actx.currentTime.toFixed(2)+'/'+actx.state : '-';
-  L(`settings ${W}x${H} ${preview?'PREVIEW ':''}fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${state.output.setBitrate?state.output.bitrate:'auto'} clips=${state.clips.length}`);
+  L(`settings ${W}x${H} ${preview?'PREVIEW ':''}fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${+state.output.bitrate||'auto'} clips=${state.clips.length}`);
   L(`env ios=${isIOS} safari=${isSafari} artifact=${inArtifact} standalone=${isStandalone} ua=${ua.slice(0,90)}`);
   state.clips.forEach((c,i)=>L(`clip ${i+1}: ${c.kind} ${c.name} ${c.w}x${c.h} ${c.kind==='video'?`src=${c.duration.toFixed(2)}s trim=${c.start.toFixed(2)}-${c.end.toFixed(2)}`:`dur=${c.duration}s`} time=${c.time?timeStr(c)+' ('+(c.timeSource||'')+')':'none'} label=${c.label.enabled?'on':'off'} place="${c.label.place||''}"`));
   const useGL=gradeInit(); L('renderer '+(useGL?'webgl':'canvas2d'));
@@ -1411,7 +1412,7 @@ try{ const last=localStorage.getItem('travelreels.lastlog'); if (last && !export
 $('#btnCopyLog').addEventListener('click', async ()=>{ const text=exportLog.join('\n'); try{ await navigator.clipboard.writeText(text); toast('已複製輸出紀錄'); }catch(e){ const ta=$('#reportText'); ta.value=text; ta.classList.remove('hidden'); toast('無法自動複製，請到「檢測」頁底部的文字框長按複製', 4000); } });
 function showResult(blob){
   const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
-  $('#exResultInfo').textContent=`${fmtBytes(blob.size)} · ${blob.type||'video'}`;
+  const secs=totalLen()+(+state.output.tail||0); $('#exResultInfo').textContent=`${fmtBytes(blob.size)} · ${secs>0?(blob.size*8/secs/1e6).toFixed(1)+' Mbps · ':''}${blob.type||'video'}`;
   $('#exResultCard').classList.remove('hidden');
   const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
   const dl=$('#btnDownload'); dl.href=v.src; dl.download=name; dl.classList.toggle('hidden', inArtifact);
@@ -1495,6 +1496,19 @@ $('#envBadge').textContent = inArtifact ? '沙箱測試版' : isStandalone ? 'Ap
 let orientHonoredSync=null; exifOrientationHonored.then(v=>{ orientHonoredSync=v; renderEnvChecks(); });
 initStyleUI(); initExportUI(); renderClips(); renderEnvChecks();
 if (!inArtifact && 'serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+// ---- self-update: the home-screen app can keep an old copy for a long time; check the server copy's version and offer a one-tap reload ----
+const APP_VERSION=(document.querySelector('meta[name=app-version]')||{}).content||'';
+$('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
+let updateOffered=false;
+async function checkForUpdate(){
+  if (inArtifact || updateOffered || state.exporting) return;
+  try{ const r=await fetch('index.html?v='+Date.now(), {cache:'no-store'}); if (!r.ok) return; const html=await r.text(); const m=/<meta name="app-version" content="([^"]+)"/.exec(html); if (!m || m[1]===APP_VERSION) return;
+    updateOffered=true; const bar=document.createElement('div'); bar.className='note ok'; bar.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(74px + var(--sab));z-index:30;display:flex;align-items:center;justify-content:space-between;gap:10px';
+    bar.innerHTML=`<span>有新版本 v${esc(m[1])}</span><button class="btn sm primary" id="btnUpdate">🔄 立即更新</button>`; document.body.appendChild(bar);
+    $('#btnUpdate').addEventListener('click', async ()=>{ try{ if (navigator.serviceWorker){ const regs=await navigator.serviceWorker.getRegistrations(); for (const g of regs) await g.unregister(); } if (window.caches){ for (const k of await caches.keys()) await caches.delete(k); } }catch(e){} location.replace(location.pathname+'?u='+Date.now()); });
+  }catch(e){}
+}
+setTimeout(checkForUpdate, 2500); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) checkForUpdate(); });
 </script>
 </body>
 </html>
