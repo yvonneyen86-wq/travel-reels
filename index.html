@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.11">
+<meta name="app-version" content="2.12">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -311,7 +311,7 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
     </div>
     <div class="card hidden result" id="exResultCard">
       <div style="font-weight:600;margin-bottom:8px">✅ 輸出完成 <span class="muted" id="exResultInfo"></span></div>
-      <video id="exResultVideo" controls playsinline></video>
+      <video id="exResultVideo" controls playsinline preload="metadata"></video>
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn primary grow" id="btnSave">💾 儲存 / 分享到相簿</button>
         <a class="btn grow hidden" id="btnDownload" download>⬇️ 下載檔案</a>
@@ -1381,10 +1381,13 @@ function initExportUI(){
 /* =========================================================
    Export engine (real-time canvas + MediaRecorder)
    ========================================================= */
-const slots=[]; const MAX_SLOTS=6; // one <video> per clip (up to 6) so every clip can be pre-rolled and paused at its trim start before recording
+// One <video> per clip (up to 6) so every clip can be pre-rolled and paused at its trim start before recording. Chrome on iOS and in-app browsers run in a
+// WKWebView with a much smaller memory budget: six 4K decoders crash the tab at "開始輸出", so there only two slots are used (current + next, prepared while the current plays).
+const slots=[]; const LOW_MEM = isIOSChrome || inAppBrowser || (navigator.deviceMemory && navigator.deviceMemory<=3); const MAX_SLOTS = LOW_MEM ? 2 : 6;
 function getSlot(i){ while (slots.length<=i){ const v=document.createElement('video'); v.setAttribute('playsinline',''); v.playsInline=true; v.preload='auto'; v.className='vhid'; document.body.appendChild(v); slots.push(v); } return slots[i]; }
 getSlot(1);
 let actx=null, slotSources=null, slotGains=null, monitorGain=null, exportAbort=null, wakeLock=null;
+function releaseSlots(){ for (const v of slots){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} v.dataset.clipId=''; } }
 function unlockSlots(){ for (const v of slots){ try{ const p=v.play(); if (p&&p.catch) p.catch(()=>{}); v.pause(); }catch(e){} } }
 function pickRecorderOptions(){
   if (!window.MediaRecorder) return null;
@@ -1450,7 +1453,7 @@ async function runExport(signal, mode){
   const trans=state.output.transition||'none'; const TD=Math.max(0.1,+state.output.transDur||0.5); const intro=st.intro&&st.intro.on ? st.intro : null; const introDur=intro ? (+intro.dur||2.5) : 0;
   const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
   const ctxT=()=> actx ? actx.currentTime.toFixed(2)+'/'+actx.state : '-';
-  L(`settings ${W}x${H} ${preview?'PREVIEW ':''}engine=${state.output.engine||'auto'} fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${+state.output.bitrate||'auto'} clips=${state.clips.length}`);
+  L(`settings ${W}x${H} slots=${MAX_SLOTS}${LOW_MEM?"(low-mem)":""} ${preview?'PREVIEW ':''}engine=${state.output.engine||'auto'} fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${+state.output.bitrate||'auto'} clips=${state.clips.length}`);
   L(`env ios=${isIOS} safari=${isSafari} artifact=${inArtifact} standalone=${isStandalone} ua=${ua.slice(0,90)}`);
   state.clips.forEach((c,i)=>L(`clip ${i+1}: ${c.kind} ${c.name} ${c.w}x${c.h} ${c.kind==='video'?`src=${c.duration.toFixed(2)}s trim=${c.start.toFixed(2)}-${c.end.toFixed(2)}`:`dur=${c.duration}s`} time=${c.time?timeStr(c)+' ('+(c.timeSource||'')+')':'none'} label=${c.label.enabled?'on':'off'} place="${c.label.place||''}"`));
   const useGL=gradeInit(); L('renderer '+(useGL?'webgl':'canvas2d'));
@@ -1631,12 +1634,13 @@ async function runExport(signal, mode){
       const mixed=await oac.startRendering(); await wcAudio.add(mixed); L(`audio mixed offline: ${audioEvents.length} clips, ${mixed.duration.toFixed(2)}s`);
     }catch(e){ L('audio mix failed: '+(e&&e.message||e)); }
     setStatus('寫入中…'); try{ wcVideo.close(); }catch(e){} try{ wcAudio.close(); }catch(e){}
-    await wcOut.finalize(); const buf=wcOut.target.buffer; if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null;
+    releaseSlots(); decoded.clear(); audioEvents.length=0; if (useGL){ try{ grade.hasPrev=false; grade.overlayKey=''; }catch(e){} }
+    await wcOut.finalize(); const buf=wcOut.target.buffer; wcOut=null; wcVideo=null; wcAudio=null; if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null;
     const blob=new Blob([buf], {type:'video/mp4'}); L(`done (webcodecs): ${wcFrames} frames (${wcSkipped} failed), ${blob.size} bytes, timeline ${total.toFixed(2)}s`); state.lastEngine='webcodecs'; return blob;
   }
   state.lastEngine='mediarecorder';
   if (!signal.aborted){ const recSec=(performance.now()-recStart)/1000; const drainMs=Math.round(2200+120*recSec); const tD=performance.now(); let n=0; while (performance.now()-tD<drainMs && !signal.aborted){ if (lastArgs) await frame(...lastArgs, endOpts); n++; setStatus(`寫入中… ${Math.ceil((drainMs-(performance.now()-tD))/1000)} 秒`); await nextFrame(); } L(`drain ${(drainMs/1000).toFixed(1)}s done (${n} frames fed, recorded ${recSec.toFixed(1)}s)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
-  if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear();
+  if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear(); releaseSlots();
   const type=rec.mimeType || (opts&&opts.mimeType) || 'video/mp4';
   if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} }
   const blob=new Blob(chunks, {type: type.split(';')[0]}); L(`done: ${chunks.length} chunks, ${blob.size} bytes, ${blob.type} ctx=${ctxT()}`); if (actx) actx.onstatechange=null;
