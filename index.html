@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.9">
+<meta name="app-version" content="2.10">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1444,7 +1444,8 @@ async function runExport(signal, mode){
   const c2d=$(preview?'#pvCanvas2d':'#exCanvas'); let capCanvas, ctx=null;
   if (useGL){ grade.canvas.width=W; grade.canvas.height=H; grade.canvas.className='preview'; c2d.classList.add('hidden'); if (grade.canvas.parentNode!==c2d.parentNode) c2d.parentNode.insertBefore(grade.canvas, c2d); grade.canvas.classList.remove('hidden'); capCanvas=grade.canvas; grade.mediaKey=''; grade.label.key=''; grade.overlayKey=''; grade.hasPrev=false; }
   else { c2d.classList.remove('hidden'); if (grade.canvas) grade.canvas.classList.add('hidden'); c2d.width=W; c2d.height=H; ctx=c2d.getContext('2d'); ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); capCanvas=c2d; }
-  const snapshot=()=>{ if (trans!=='cross') return; if (useGL) glSnapshot(); else snapshot2d(capCanvas); };
+  let isFirstItem=true; // the very first item never fades in from black: Photos uses frame 0 as the thumbnail
+  const snapshot=()=>{ isFirstItem=false; if (trans!=='cross') return; if (useGL) glSnapshot(); else snapshot2d(capCanvas); };
   let frameNo=0, fpsCount=0, fpsT=performance.now(), lastDraw=-1e9; const frameMs=1000/fps;
   // Pace drawing to the target fps: feeding the encoder at display rate (60) makes it fall behind and iOS then drops the backlog at stop().
   // Schedule against an accumulating deadline with half-a-tick tolerance: on a 60 Hz display a plain "elapsed >= 1/fps" test lands 24 fps on every 3rd tick (= 20 fps, with 83 ms holds).
@@ -1452,8 +1453,8 @@ async function runExport(signal, mode){
   let recStart=0; const globalT=()=> recStart ? (performance.now()-recStart)/1000 : 0;
   // Transition options for a frame: tIn = seconds since this clip started, tOut = seconds until it ends (Infinity if unknown). Also the global fade-in from black.
   const smooth=(x)=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
-  const xf=(tIn,tOut,o)=>{ o=o||{}; if (trans==='cross'){ if (tIn<TD) o.prevAlpha=1-smooth(tIn/TD); } else if (trans==='fade'){ let m=1; if (tIn<TD) m=Math.min(m,tIn/TD); if (tOut<TD) m=Math.min(m,Math.max(0,tOut)/TD); o.mul=Math.min(o.mul==null?1:o.mul, m); }
-    if (trans!=='none' && globalT()<0.5) o.mul=Math.min(o.mul==null?1:o.mul, globalT()/0.5); return o; };
+  const xf=(tIn,tOut,o)=>{ o=o||{}; if (trans==='cross'){ if (tIn<TD) o.prevAlpha=1-smooth(tIn/TD); } else if (trans==='fade'){ let m=1; if (tIn<TD && !isFirstItem) m=Math.min(m,tIn/TD); if (tOut<TD) m=Math.min(m,Math.max(0,tOut)/TD); o.mul=Math.min(o.mul==null?1:o.mul, m); }
+    return o; };
   let wcFrames=0, wcLastT=-1, wcSkipped=0;
   const frame=async (src,sw,sh,lines,key,opts)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key,opts); else { render2d(ctx,W,H,src,sw,sh,fit,lines,st,opts); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++;
     if (wcVideo && recStart){ let t = wcFrames===0 ? 0 : (performance.now()-recStart)/1000; if (t<=wcLastT) t=wcLastT+0.001; wcLastT=t; wcFrames++; try{ await wcVideo.add(t, 1/fps); }catch(e){ wcSkipped++; if (wcSkipped<4) L('webcodecs add failed: '+(e&&e.message||e)); } } };
@@ -1539,9 +1540,9 @@ async function runExport(signal, mode){
   try{
     if (first.kind==='video'){ await preroll(first); const v=slotOf(first); firstSrc=[v,v.videoWidth||first.w,v.videoHeight||first.h,null]; }
     else { if (!first.img) await loadClipInfo(first); firstSrc=[first.img,first.w,first.h,'clip:'+first.id]; }
-    lastDraw=-1e9; const m0 = trans!=='none' ? 0 : 1;
+    lastDraw=-1e9; const m0 = 1;
     if (intro) await frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',{bgOnly:true, overlay:{canvas:introOverlay(W,H,0,st), key:'intro:0'}, mul:m0});
-    else await frame(firstSrc[0],firstSrc[1],firstSrc[2],first.label.enabled?labelLines(first):null,firstSrc[3],{mul:m0});
+    else await frame(firstSrc[0],firstSrc[1],firstSrc[2],clipLines(first),firstSrc[3],{mul:m0});
   }catch(e){ L('first frame failed: '+e.message); }
   if (signal.aborted) throw new Error('已取消');
   if (rec){ rec.start(); L(`recorder started ctx=${ctxT()}`); } else L(engine==='webcodecs' ? 'webcodecs recording started' : 'preview started');
