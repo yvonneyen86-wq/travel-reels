@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.7">
+<meta name="app-version" content="2.8">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -329,6 +329,8 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
     <div class="card">
       <label class="field"><span>查地名的語言（編輯素材時「用座標查地名」）</span>
         <select id="setGeoLang"><option value="zh-TW">中文</option><option value="en">English</option><option value="local">當地語言</option></select></label>
+      <label class="field"><span>選檔方式（影響 iPhone 選影片後的等待時間）</span>
+        <select id="setPick"><option value="image/*,video/*">相容模式：iOS 先轉檔再交給 App（穩定，影片多時要等）</option><option value="image/heic,image/jpeg,image/png,video/quicktime,video/mp4">原始檔模式：要求原檔，可能跳過轉檔（較快，實驗）</option><option value="*/*">所有檔案（實驗）</option></select></label>
       <label class="field"><span>新素材預設加上「時間＋地點」標籤</span>
         <select id="setDefaultOn"><option value="1">是</option><option value="0">否</option></select></label>
       <div class="row between" style="margin-top:6px"><span class="muted">版本</span><span id="setVersion"></span></div>
@@ -1753,6 +1755,7 @@ const APP_VERSION=(document.querySelector('meta[name=app-version]')||{}).content
 $('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
 { const v=$('#setVersion'); if (v) v.textContent = APP_VERSION ? 'v'+APP_VERSION : '';
   const gl=$('#setGeoLang'); if (gl){ gl.value=state.style.geoLang||'zh-TW'; gl.addEventListener('change', ()=>{ state.style.geoLang=gl.value; persist(); }); }
+  const pk=$('#setPick'); if (pk){ const apply=()=>{ const v=state.output.pickAccept||'image/*,video/*'; pk.value=v; const inp=$('#filePick'); if (v) inp.setAttribute('accept', v); else inp.removeAttribute('accept'); }; apply(); pk.addEventListener('change', ()=>{ state.output.pickAccept=pk.value; persist(); apply(); toast('下次選檔生效'); }); }
   const d=$('#setDefaultOn'); if (d){ d.value=state.style.defaultOn?'1':'0'; d.addEventListener('change', ()=>{ state.style.defaultOn=d.value==='1'; persist(); }); }
   const cu=$('#btnCheckUpdate'); if (cu) cu.addEventListener('click', async ()=>{ toast('檢查中…'); const had=await checkForUpdate(true); if (!had) toast('已是最新版本 v'+APP_VERSION); });
   const rs=$('#btnResetSettings'); if (rs) rs.addEventListener('click', ()=>{ if (!confirm('重設所有樣式與輸出設定？素材不受影響。')) return; try{ localStorage.removeItem('travelreels.settings.v4'); }catch(e){} location.reload(); }); }
