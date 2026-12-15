@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.18">
+<meta name="app-version" content="2.19">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -204,7 +204,7 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
     </div>
     <div class="row android-only" style="gap:8px;margin-bottom:4px"><button class="btn grow" id="btnPickImg">🖼 只選照片</button><button class="btn grow" id="btnPickVid">🎬 只選影片</button></div>
       <div class="muted ios-only" style="font-size:12px;margin:0 2px 12px;line-height:1.5">選好按 ✓ 後，相簿畫面會停留一下（iPhone 正在轉檔，影片多時約一分鐘），請耐心等候，回到這裡就會開始讀取。</div>
-      <div class="muted android-only" style="font-size:12px;margin:0 2px 12px;line-height:1.5">若開到的是「我的檔案」而不是相簿，請改用「只選照片」或「只選影片」，會直接開啟圖庫；或在檔案畫面左上角 ☰ 選「圖庫／媒體」。</div>
+      <div class="muted android-only" style="font-size:12px;margin:0 2px 12px;line-height:1.5">最快的方式：在選取畫面左上角 ☰ 選「<b>Google 相簿</b>」（或「圖庫」）直接挑選；若開到的是「我的檔案」，也可改用「只選照片」或「只選影片」。</div>
     <div class="row between wrap" style="margin-bottom:10px">
       <div class="muted" id="clipSummary">尚未加入素材</div>
       <div class="row" style="gap:6px">
@@ -1745,7 +1745,7 @@ function showResult(blob, restored){
   $('#exResultCard').classList.remove('hidden'); countEvent('export');
   const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
   const dl=$('#btnDownload'); dl.href=v.src; dl.download=name; dl.classList.toggle('hidden', inArtifact);
-  $('#saveHint').textContent = inArtifact ? '在 Claude App 內會跳出系統分享面板，選「儲存影片」即可存入相簿；在瀏覽器中則會下載到「檔案」。' : (navigator.canShare ? '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。' : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。');
+  $('#saveHint').textContent = inArtifact ? '在 Claude App 內會跳出系統分享面板，選「儲存影片」即可存入相簿；在瀏覽器中則會下載到「檔案」。' : (navigator.canShare ? (isAndroid ? '會開啟分享面板，選「Google 相簿」或「圖庫」即可存入相簿。' : '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。') : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。');
   $('#exResultCard').scrollIntoView({behavior:'smooth'});
 }
 $('#btnSave').addEventListener('click', async ()=>{
