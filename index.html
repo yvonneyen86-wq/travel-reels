@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>Travel Reels 旅遊短片剪輯</title>
+<meta name="claude:search" content="A mobile web app that turns photos and videos from the phone's library into a 9:16 vertical short video (Reels / Shorts) entirely on the device. Pick media, sort by capture time, reorder, trim, add a time and place label read from EXIF and GPS metadata, choose label style, then export an MP4 with the original audio and save it. Also includes a metadata checker that shows whether capture time and GPS survive file selection in iPhone Safari.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reels">
+<meta name="theme-color" content="#0e1018">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{
+  --bg:#0e1018; --bg2:#161a26; --bg3:#1f2435; --line:#2a3044; --fg:#eef1f7; --fg2:#9aa3b8; --fg3:#6b7390;
+  --acc:#ff6050; --acc2:#ffb15c; --ok:#3ecf8e; --warn:#ffc857; --bad:#ff5c7a; --radius:14px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px); --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Helvetica Neue","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+body{padding-top:var(--sat);padding-left:var(--sal);padding-right:var(--sar);overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(14,16,24,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px}
+.badge{font-size:11px;color:var(--fg2);background:var(--bg3);padding:3px 8px;border-radius:999px}
+main{padding:14px 14px calc(84px + var(--sab));max-width:720px;margin:0 auto}
+.tab{display:none}.tab.active{display:block}
+h2{font-size:15px;margin:18px 0 8px;color:var(--fg2);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
+h2:first-child{margin-top:4px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.muted{color:var(--fg2);font-size:13px}
+.small{font-size:12px;color:var(--fg3)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--bg3);border-radius:12px;padding:11px 14px;font-weight:600;min-height:44px}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#ff8a5c);border-color:transparent;color:#fff}
+.btn.big{width:100%;padding:16px;font-size:17px}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:rgba(255,92,122,.4)}
+.btn.sm{padding:7px 10px;min-height:36px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45;pointer-events:none}
+.icon-btn{width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--bg3);font-size:16px;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn:disabled{opacity:.3}
+label.field{display:block;margin:10px 0}
+label.field > span{display:block;font-size:13px;color:var(--fg2);margin-bottom:5px}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg);min-height:44px;-webkit-appearance:none;appearance:none}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--fg2) 50%),linear-gradient(135deg,var(--fg2) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+input[type=range]{width:100%;height:32px;margin:0;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--bg3);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:3px}
+.switch{position:relative;width:50px;height:30px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch i{position:absolute;inset:0;background:var(--bg3);border-radius:999px;transition:.2s;border:1px solid var(--line)}
+.switch i:after{content:"";position:absolute;width:24px;height:24px;left:2px;top:2px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + i{background:var(--ok);border-color:transparent}
+.switch input:checked + i:after{transform:translateX(20px)}
+.clip{display:flex;gap:12px;padding:10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px}
+.clip .thumb{width:72px;height:96px;border-radius:10px;background:#000 center/cover no-repeat;flex:none;position:relative;overflow:hidden}
+.clip .thumb .idx{position:absolute;left:5px;top:5px;background:rgba(0,0,0,.65);font-size:11px;padding:1px 6px;border-radius:999px}
+.clip .thumb .dur{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.65);font-size:11px;padding:1px 6px;border-radius:999px}
+.clip .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.clip .info .t{font-weight:600;font-size:14px}
+.clip .info .ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip .ctrls{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;gap:6px}
+.clip .ctrls .row{gap:6px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:6px;background:var(--bg3);color:var(--fg2);margin-right:4px}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--bad)}
+.empty{text-align:center;padding:40px 16px;color:var(--fg2)}
+.empty .big-ico{font-size:44px;margin-bottom:8px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:rgba(22,26,38,.95);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--sab))}
+.tabbar button{flex:1;background:none;border:0;color:var(--fg3);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:11px;border-radius:10px}
+.tabbar button .ico{font-size:20px}
+.tabbar button.active{color:var(--fg);background:var(--bg3)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none}
+.sheet-bg.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--bg2);border-radius:20px 20px 0 0;max-height:92vh;max-height:92dvh;overflow:auto;padding:10px 16px calc(20px + var(--sab));transform:translateY(100%);visibility:hidden;transition:transform .25s,visibility 0s .25s;border-top:1px solid var(--line)}
+.sheet.open{visibility:visible;transition:transform .25s}
+.sheet.open{transform:none}
+.sheet .handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.preview-wrap{display:flex;justify-content:center;margin:6px 0 10px}
+canvas.preview{width:216px;height:384px;border-radius:12px;background:#000;border:1px solid var(--line)}
+.grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:150px;aspect-ratio:9/16}
+.grid9 button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0}
+.grid9 button.on{background:var(--acc);border-color:transparent}
+.progress{height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .2s}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 10px;font-size:13px}
+.chip.on{border-color:var(--acc);color:#fff;background:rgba(255,96,80,.15)}
+.check-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.check-item:last-child{border-bottom:0}
+.check-item .st{flex:none;width:22px}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--bg)}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);margin:8px 0 0;font-family:ui-monospace,Menlo,monospace}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13px;margin-top:8px}
+.kv b{color:var(--fg2);font-weight:500;white-space:nowrap}
+.kv span{word-break:break-all}
+#toast{position:fixed;left:50%;bottom:calc(100px + var(--sab));transform:translateX(-50%) translateY(20px);background:#fff;color:#111;padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:.25s;z-index:50;max-width:90vw;text-align:center;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.note{font-size:13px;color:var(--fg2);background:rgba(255,200,87,.08);border:1px solid rgba(255,200,87,.25);border-radius:10px;padding:10px 12px;margin:8px 0}
+.note.ok{background:rgba(62,207,142,.08);border-color:rgba(62,207,142,.3)}
+.note.bad{background:rgba(255,92,122,.08);border-color:rgba(255,92,122,.3)}
+.result video{width:100%;max-height:60vh;border-radius:12px;background:#000}
+.hidden{display:none !important}
+.trim-bar{position:relative;height:36px;background:var(--bg3);border-radius:8px;margin:10px 0 4px;overflow:hidden}
+.trim-bar .sel{position:absolute;top:0;bottom:0;background:rgba(255,96,80,.45);border-left:2px solid var(--acc);border-right:2px solid var(--acc)}
+.trim-bar .pos{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.vhid{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none}
+.tiny-steps{display:flex;gap:6px}
+.tiny-steps button{flex:1}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">🎬 Travel Reels</div>
+  <div class="row" style="gap:6px"><span class="badge" id="envBadge">…</span></div>
+</header>
+
+<main>
+  <!-- ===== 素材 ===== -->
+  <section id="tab-clips" class="tab active">
+    <div class="row" style="gap:8px;margin-bottom:12px">
+      <button class="btn primary big grow" id="btnPick">＋ 選擇照片／影片</button>
+    </div>
+    <div class="row between wrap" style="margin-bottom:10px">
+      <div class="muted" id="clipSummary">尚未加入素材</div>
+      <div class="row" style="gap:6px">
+        <button class="btn sm" id="btnSort">⏱ 依拍攝時間排序</button>
+        <button class="btn sm danger" id="btnClear">清空</button>
+      </div>
+    </div>
+    <div id="clipList"></div>
+    <div class="empty" id="emptyHint">
+      <div class="big-ico">📷</div>
+      <div>從相簿多選照片與影片，會依拍攝時間自動排序。</div>
+      <div class="small" style="margin-top:6px">所有處理都在手機本機進行，檔案不會上傳。</div>
+    </div>
+  </section>
+
+  <!-- ===== 樣式 ===== -->
+  <section id="tab-style" class="tab">
+    <div class="card">
+      <div class="preview-wrap"><canvas class="preview" id="stylePreview" width="540" height="960"></canvas></div>
+      <div class="small" style="text-align:center">預覽：使用第一個素材（或範例畫面）</div>
+    </div>
+    <h2>濾鏡（底片感）</h2>
+    <div class="card">
+      <div class="chips" id="filterChips"></div>
+      <div class="small" id="filterHint" style="margin-top:8px"></div>
+      <div id="filterSliders">
+        <label class="field"><span>強度 <b id="flStrengthVal"></b></span><input type="range" id="flStrength" min="0" max="100" step="5"></label>
+        <label class="field"><span>顆粒 <b id="flGrainVal"></b></span><input type="range" id="flGrain" min="0" max="100" step="5"></label>
+        <label class="field"><span>暗角 <b id="flVigVal"></b></span><input type="range" id="flVig" min="0" max="100" step="5"></label>
+      </div>
+    </div>
+    <h2>時間格式</h2>
+    <div class="card">
+      <label class="field"><span>格式</span><select id="stTimeFormat"></select></label>
+      <label class="field hidden" id="customPatternField"><span>自訂樣板（YYYY MM DD M D HH H hh h mm ss A a MMM MMMM ddd dddd EEE）</span><input type="text" id="stCustomPattern" placeholder="例如 M月D日 a h:mm"></label>
+      <div class="muted">範例：<b id="timeExample"></b></div>
+    </div>
+    <h2>標籤內容</h2>
+    <div class="card">
+      <label class="field"><span>排列方式</span>
+        <select id="stLayout">
+          <option value="time-place">時間在上、地點在下</option>
+          <option value="place-time">地點在上、時間在下</option>
+          <option value="inline">同一行（時間 · 地點）</option>
+          <option value="time-only">只顯示時間</option>
+          <option value="place-only">只顯示地點</option>
+        </select></label>
+      <div class="row between" style="margin-top:8px"><span>地點前加 📍</span><label class="switch"><input type="checkbox" id="stPin"><i></i></label></div>
+      <div class="row between" style="margin-top:12px"><span>新素材預設加上標籤</span><label class="switch"><input type="checkbox" id="stDefaultOn" checked><i></i></label></div>
+    </div>
+    <h2>文字</h2>
+    <div class="card">
+      <label class="field"><span>字型</span><select id="stFont"></select></label>
+      <label class="field"><span>粗細</span><select id="stWeight"><option value="400">一般</option><option value="600">中粗</option><option value="700">粗體</option></select></label>
+      <label class="field"><span>大小 <b id="stSizeVal"></b></span><input type="range" id="stSize" min="28" max="120" step="2"></label>
+      <div class="row between"><span>文字顏色</span><input type="color" id="stColor"></div>
+      <div class="row between" style="margin-top:12px"><span>文字陰影</span><label class="switch"><input type="checkbox" id="stShadow"><i></i></label></div>
+    </div>
+    <h2>底色</h2>
+    <div class="card">
+      <div class="row between"><span>底色</span><input type="color" id="stBg"></div>
+      <label class="field"><span>底色透明度 <b id="stBgAlphaVal"></b></span><input type="range" id="stBgAlpha" min="0" max="100" step="5"></label>
+      <label class="field"><span>圓角 <b id="stRadiusVal"></b></span><input type="range" id="stRadius" min="0" max="60" step="2"></label>
+    </div>
+    <h2>位置</h2>
+    <div class="card">
+      <div class="row" style="align-items:flex-start;gap:18px">
+        <div class="grid9" id="posGrid"></div>
+        <div class="grow">
+          <label class="field"><span>水平邊距 <b id="stMxVal"></b></span><input type="range" id="stMx" min="0" max="20" step="1"></label>
+          <label class="field"><span>垂直邊距 <b id="stMyVal"></b></span><input type="range" id="stMy" min="0" max="35" step="1"></label>
+        </div>
+      </div>
+      <div class="small">Reels 下方約 20% 常被說明文字與按鈕遮住，建議垂直邊距 ≥ 15%。</div>
+    </div>
+    <div class="row" style="gap:8px"><button class="btn sm ghost" id="btnResetStyle">恢復預設樣式</button></div>
+  </section>
+
+  <!-- ===== 輸出 ===== -->
+  <section id="tab-export" class="tab">
+    <h2>輸出設定</h2>
+    <div class="card">
+      <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option></select></label>
+      <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="cover">填滿裁切（橫式會裁左右）</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
+      <label class="field"><span>照片預設秒數</span><select id="exPhotoDur"><option value="2">2 秒</option><option value="3">3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option></select></label>
+      <label class="field"><span>原音擷取方式</span><select id="exAudio"><option value="decode">預先解碼音訊（預設；抽出音軌解碼，音畫逐格對齊）</option><option value="element">從播放中的影片取音（備用；iOS 上聲音會晚約 0.4 秒）</option></select></label>
+      <div class="row between"><span>輸出時播放聲音</span><label class="switch"><input type="checkbox" id="exMonitor"><i></i></label></div>
+      <details style="margin-top:12px"><summary>進階</summary>
+        <div class="row between" style="margin-top:8px"><span>指定位元率（iOS 建議關閉）</span><label class="switch"><input type="checkbox" id="exSetBitrate"><i></i></label></div>
+        <label class="field"><span>位元率</span><select id="exBitrate"><option value="6000000">6 Mbps</option><option value="10000000" selected>10 Mbps</option><option value="16000000">16 Mbps</option></select></label>
+        <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps</option></select></label>
+        <label class="field"><span>結尾停留（補償 iOS 錄製尾端掉格）</span><select id="exTail"><option value="0">0 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option></select></label>
+      </details>
+    </div>
+    <div class="card">
+      <div class="row between"><div><div style="font-weight:600">預估長度</div><div class="muted" id="exTotal">0 秒 · 0 個素材</div></div>
+        <button class="btn primary" id="btnExport">▶ 開始輸出</button></div>
+      <div class="note" id="exNote">輸出採「即時錄製」：影片有多長就要等多久。輸出期間請保持螢幕開啟、不要切換 App。</div>
+    </div>
+    <div class="card hidden" id="exProgressCard">
+      <div class="preview-wrap"><canvas class="preview" id="exCanvas" width="1080" height="1920"></canvas></div>
+      <div class="progress"><i id="exBar"></i></div>
+      <div class="row between" style="margin-top:8px"><span class="muted" id="exStatus">準備中…</span><button class="btn sm danger" id="btnCancelExport">取消</button></div>
+    </div>
+    <div class="card hidden result" id="exResultCard">
+      <div style="font-weight:600;margin-bottom:8px">✅ 輸出完成 <span class="muted" id="exResultInfo"></span></div>
+      <video id="exResultVideo" controls playsinline></video>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn primary grow" id="btnSave">💾 儲存 / 分享到相簿</button>
+        <a class="btn grow hidden" id="btnDownload" download>⬇️ 下載檔案</a>
+      </div>
+      <div class="small" id="saveHint" style="margin-top:8px"></div>
+    </div>
+    <div class="card hidden" id="exLogCard">
+      <details><summary>輸出紀錄（回報問題時請複製給 Claude）</summary><pre id="exLog"></pre><button class="btn sm" id="btnCopyLog" style="margin-top:8px">📋 複製紀錄</button></details>
+    </div>
+  </section>
+
+  <!-- ===== 檢測 ===== -->
+  <section id="tab-check" class="tab">
+    <h2>環境支援度</h2>
+    <div class="card" id="envChecks"></div>
+    <h2>檔案中繼資料檢測</h2>
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px">用來確認 iPhone Safari 選檔後，拍攝時間與 GPS 是否還讀得到。選幾個照片與影片試試（檔案不會上傳）。</div>
+      <label class="field"><span>選檔器 accept 參數（不同寫法可能影響 iOS 是否轉檔）</span>
+        <select id="checkAccept">
+          <option value="image/*,video/*">image/*,video/*（預設）</option>
+          <option value="image/heic,image/jpeg,video/quicktime,video/mp4">image/heic,image/jpeg,video/quicktime,video/mp4</option>
+          <option value="*/*">*/*</option>
+          <option value="">（不設定 accept）</option>
+        </select></label>
+      <button class="btn big" id="btnCheckPick">🔎 選擇檔案進行檢測</button>
+      <div id="checkResults"></div>
+      <div class="row" style="gap:8px;margin-top:10px">
+        <button class="btn sm" id="btnCopyReport">📋 複製檢測報告</button>
+        <button class="btn sm ghost" id="btnClearReport">清除</button>
+      </div>
+      <textarea id="reportText" class="hidden" readonly></textarea>
+    </div>
+    <div class="note">若拍攝時間或 GPS 讀不到，可到 iPhone「設定 › 照片 › 傳輸到 Mac 或 PC」改為「保留原始檔」再重試；另外部分 iOS 版本的選檔器會在「選項」裡提供是否包含位置資訊的開關。</div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="clips" class="active"><span class="ico">🎞</span>素材</button>
+  <button data-tab="style"><span class="ico">🏷</span>標籤樣式</button>
+  <button data-tab="export"><span class="ico">📤</span>輸出</button>
+  <button data-tab="check"><span class="ico">🔎</span>檢測</button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"><div class="handle"></div><div id="sheetBody"></div></div>
+<div id="toast"></div>
+<input type="file" id="filePick" accept="image/*,video/*" multiple class="hidden">
+<input type="file" id="checkPick" accept="image/*,video/*" multiple class="hidden">
+<video id="pv" class="vhid" playsinline muted preload="auto"></video>
+
+<script>
+'use strict';
+/* =========================================================
+   Utilities
+   ========================================================= */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = (n) => String(n).padStart(2,'0');
+const fmtDur = (s) => { s = Math.max(0, s||0); const m = Math.floor(s/60); const r = s - m*60; return m ? `${m}:${pad2(Math.floor(r))}` : `${r.toFixed(1)}s`; };
+const fmtBytes = (b) => b > 1e9 ? (b/1e9).toFixed(2)+' GB' : b > 1e6 ? (b/1e6).toFixed(1)+' MB' : (b/1e3).toFixed(0)+' KB';
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+let toastTimer;
+function toast(msg, ms=2600){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'), ms); }
+function waitEvent(el, ev, timeout=10000, errEv='error'){
+  return new Promise((res, rej) => {
+    let done=false; const to=setTimeout(()=>{ if(done) return; done=true; cleanup(); rej(new Error(ev+' timeout')); }, timeout);
+    const ok=()=>{ if(done) return; done=true; cleanup(); res(); };
+    const bad=()=>{ if(done) return; done=true; cleanup(); rej(new Error(ev+' error')); };
+    const cleanup=()=>{ clearTimeout(to); el.removeEventListener(ev, ok); el.removeEventListener(errEv, bad); };
+    el.addEventListener(ev, ok, {once:true}); el.addEventListener(errEv, bad, {once:true});
+  });
+}
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isSafari = /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS/.test(ua);
+const inArtifact = !!(window.claude && typeof window.claude.use === 'function');
+const isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+/* =========================================================
+   Metadata parsers (pure JS, works on File/Blob)
+   ========================================================= */
+// ==== PARSERS START ====
+const TD = new TextDecoder('utf-8');
+async function readSlice(file, off, len){ return new DataView(await file.slice(off, off+len).arrayBuffer()); }
+function fourcc(dv, off){ if (off+4 > dv.byteLength) return ''; let s=''; for (let i=0;i<4;i++){ s += String.fromCharCode(dv.getUint8(off+i)); } return s; }
+function u64(dv, off){ return Number(dv.getBigUint64(off)); }
+function readN(dv, off, n){ if(n===0) return 0; if(n===4) return dv.getUint32(off); if(n===8) return u64(dv, off); if(n===2) return dv.getUint16(off); if(n===1) return dv.getUint8(off); return 0; }
+function utf8(dv, off, len){ return TD.decode(new Uint8Array(dv.buffer, dv.byteOffset+off, Math.max(0,len))).replace(/\0+$/,''); }
+function childBoxes(dv, start, end){
+  const out=[]; let off=start;
+  while (off+8 <= end){
+    let bs=dv.getUint32(off), type=fourcc(dv,off+4), hdr=8;
+    if (bs===1){ if (off+16>end) break; bs=u64(dv,off+8); hdr=16; } else if (bs===0){ bs=end-off; }
+    if (bs<hdr || off+bs>end) { out.push({type, start:off, size:bs, hdr, body:off+hdr, end:Math.min(end, off+bs), truncated:true}); break; }
+    out.push({type, start:off, size:bs, hdr, body:off+hdr, end:off+bs}); off+=bs;
+  }
+  return out;
+}
+async function topLevelBoxes(file){
+  let off=0; const out=[]; const size=file.size;
+  while (off+8 <= size && out.length < 64){
+    const dv=await readSlice(file, off, Math.min(16, size-off));
+    let bs=dv.getUint32(0), type=fourcc(dv,4), hdr=8;
+    if (bs===1){ if (dv.byteLength<16) break; bs=u64(dv,8); hdr=16; } else if (bs===0){ bs=size-off; }
+    if (bs<hdr) break;
+    out.push({type, start:off, size:bs, hdr});
+    off+=bs;
+  }
+  return out;
+}
+// ---- TIFF / EXIF ----
+function parseTiff(dv, base){
+  if (base+8 > dv.byteLength) return null;
+  const bom=dv.getUint16(base); const le = bom===0x4949; if (!le && bom!==0x4D4D) return null;
+  const u16=(o)=>dv.getUint16(base+o, le), u32=(o)=>dv.getUint32(base+o, le);
+  if (u16(2)!==42) return null;
+  const tsizes=[0,1,1,2,4,8,1,1,2,4,8,4,8];
+  function readIFD(off){
+    const into={}; if (off<=0 || base+off+2 > dv.byteLength) return into;
+    const n=u16(off);
+    for (let i=0;i<n;i++){
+      const e=off+2+i*12; if (base+e+12 > dv.byteLength) break;
+      const tag=u16(e), type=u16(e+2), count=u32(e+4);
+      const tsize=tsizes[type]||1, total=tsize*count;
+      const vo = total<=4 ? e+8 : u32(e+8);
+      if (base+vo+total > dv.byteLength || count>100000) continue;
+      let val;
+      if (type===2){ let s=''; for (let k=0;k<count;k++){ const c=dv.getUint8(base+vo+k); if (c===0) break; s+=String.fromCharCode(c); } val=s.trim(); }
+      else if (type===3){ val=[]; for (let k=0;k<count;k++) val.push(u16(vo+2*k)); }
+      else if (type===4){ val=[]; for (let k=0;k<count;k++) val.push(u32(vo+4*k)); }
+      else if (type===5 || type===10){ val=[]; for (let k=0;k<count;k++){ const a=type===5?u32(vo+8*k):dv.getInt32(base+vo+8*k, le); const b=type===5?u32(vo+8*k+4):dv.getInt32(base+vo+8*k+4, le); val.push(b?a/b:0); } }
+      else if (type===1 || type===7){ if (count<=64){ val=[]; for (let k=0;k<count;k++) val.push(dv.getUint8(base+vo+k)); } else continue; }
+      else continue;
+      if (Array.isArray(val) && val.length===1 && type!==5 && type!==10) val=val[0];
+      into[tag]=val;
+    }
+    return into;
+  }
+  const ifd0 = readIFD(u32(4));
+  const res = { ifd0 };
+  if (typeof ifd0[0x8769]==='number') res.exif = readIFD(ifd0[0x8769]);
+  if (typeof ifd0[0x8825]==='number') res.gps = readIFD(ifd0[0x8825]);
+  return res;
+}
+async function parseJpeg(file){
+  const len=Math.min(file.size, 4*1024*1024);
+  const dv=await readSlice(file, 0, len);
+  if (dv.getUint16(0)!==0xFFD8) return null;
+  let pos=2; const info={ container:'JPEG' };
+  while (pos+4 <= dv.byteLength){
+    if (dv.getUint8(pos)!==0xFF) break;
+    const marker=dv.getUint8(pos+1);
+    if (marker===0xD8 || marker===0x01 || (marker>=0xD0 && marker<=0xD7)){ pos+=2; continue; }
+    if (marker===0xDA || marker===0xD9) break;
+    const segLen=dv.getUint16(pos+2);
+    if (marker===0xE1 && pos+10 <= dv.byteLength && fourcc(dv,pos+4)==='Exif'){ info.tiff = parseTiff(dv, pos+10); info.exifFound=true; break; }
+    pos += 2+segLen;
+  }
+  return info;
+}
+async function parseHeif(file, boxes){
+  const info={ container:'HEIF' };
+  const meta = boxes.find(b=>b.type==='meta'); if (!meta) return info;
+  if (meta.size > 8*1024*1024) return info;
+  const dv = await readSlice(file, meta.start, meta.size);
+  const kids = childBoxes(dv, meta.hdr+4, meta.size); // fullbox: skip version/flags
+  let exifId=null; const iloc={};
+  for (const k of kids){
+    if (k.type==='iinf'){
+      const v=dv.getUint8(k.body); const n = v===0 ? dv.getUint16(k.body+4) : dv.getUint32(k.body+4);
+      const entries = childBoxes(dv, k.body + (v===0?6:8), k.end);
+      for (const e of entries){ if (e.type!=='infe') continue; const ev=dv.getUint8(e.body); if (ev<2) continue;
+        const id = ev===2 ? dv.getUint16(e.body+4) : dv.getUint32(e.body+4); const typ = fourcc(dv, ev===2 ? e.body+8 : e.body+10);
+        if (typ==='Exif') exifId=id; }
+      info.itemCount=n;
+    } else if (k.type==='iloc'){
+      const v=dv.getUint8(k.body); const vals=dv.getUint16(k.body+4);
+      const offSize=vals>>12, lenSize=(vals>>8)&15, baseSize=(vals>>4)&15, idxSize = v>0 ? (vals&15) : 0;
+      let p=k.body+6; const count = v<2 ? dv.getUint16(p) : dv.getUint32(p); p += v<2?2:4;
+      for (let i=0;i<count && p<k.end;i++){
+        const id = v<2 ? dv.getUint16(p) : dv.getUint32(p); p += v<2?2:4;
+        let method=0; if (v===1||v===2){ method = dv.getUint16(p)&15; p+=2; }
+        p+=2; // data_reference_index
+        const baseOff = readN(dv,p,baseSize); p+=baseSize;
+        const ec=dv.getUint16(p); p+=2; const extents=[];
+        for (let j=0;j<ec;j++){ if (v>0 && idxSize>0) p+=idxSize; const eo=readN(dv,p,offSize); p+=offSize; const el=readN(dv,p,lenSize); p+=lenSize; extents.push({off: baseOff+eo, len: el}); }
+        iloc[id]={method, extents};
+      }
+    } else if (k.type==='idat'){ info.idatBody = meta.start + k.body; }
+  }
+  if (exifId!=null && iloc[exifId] && iloc[exifId].extents.length){
+    const ext=iloc[exifId].extents[0]; let abs = ext.off; if (iloc[exifId].method===1 && info.idatBody) abs = info.idatBody + ext.off;
+    if (abs+ext.len <= file.size && ext.len < 4*1024*1024){
+      const ex = await readSlice(file, abs, ext.len);
+      const tOff = ex.getUint32(0); info.exifFound=true; info.tiff = parseTiff(ex, 4+tOff);
+    }
+  }
+  return info;
+}
+// ---- MOV / MP4 ----
+function parseIlst(dv, box, keys, into){
+  for (const item of childBoxes(dv, box.body, box.end)){
+    const idx = dv.getUint32(item.start+4); let key = keys[idx] || item.type;
+    if (/[^\x20-\x7e©]/.test(key) && !keys[idx]) key = 'item#'+idx;
+    for (const d of childBoxes(dv, item.body, item.end)){
+      if (d.type!=='data') continue;
+      const typeInd = dv.getUint32(d.body) & 0xffffff; const plen=d.end-(d.body+8);
+      let val;
+      if (typeInd===1) val = utf8(dv, d.body+8, plen);
+      else if (typeInd===21 || typeInd===22){ val = plen===1?dv.getUint8(d.body+8):plen===2?dv.getUint16(d.body+8):plen===4?dv.getUint32(d.body+8):plen===8?u64(dv,d.body+8):'(int)'; }
+      else if (typeInd===23) val = dv.getFloat32(d.body+8); else if (typeInd===24) val = dv.getFloat64(d.body+8);
+      else val = `(type ${typeInd}, ${plen} bytes)`;
+      into[key]=val;
+    }
+  }
+}
+function parseMetaBox(dv, box, into){
+  // QuickTime 'meta' (no version/flags) vs ISO 'meta' (fullbox)
+  let start = box.body; if (fourcc(dv, box.body+4)!=='hdlr' && fourcc(dv, box.body+8)==='hdlr') start = box.body+4;
+  else if (fourcc(dv, box.body+4)!=='hdlr' && fourcc(dv, box.body+4)!=='keys' && fourcc(dv, box.body+4)!=='ilst') start = box.body+4;
+  const kids = childBoxes(dv, start, box.end); const keys={};
+  const kb = kids.find(k=>k.type==='keys');
+  if (kb){ const n=dv.getUint32(kb.body+4); let p=kb.body+8; for (let i=1;i<=n && p+8<=kb.end;i++){ const sz=dv.getUint32(p); keys[i]=utf8(dv,p+8,sz-8); p+=sz; } }
+  const il = kids.find(k=>k.type==='ilst'); if (il) parseIlst(dv, il, keys, into);
+}
+function parseUdta(dv, box, into){
+  for (const k of childBoxes(dv, box.body, box.end)){
+    if (k.type==='meta'){ parseMetaBox(dv, k, into); continue; }
+    if (k.type.charCodeAt(0)===0xA9 || k.type==='date' || k.type==='loci' || k.type==='name'){
+      // international text: u16 size, u16 lang, text
+      let p=k.body; const parts=[];
+      while (p+4 <= k.end){ const sz=dv.getUint16(p); const lang=dv.getUint16(p+2); if (sz===0 || p+4+sz>k.end){ parts.push(utf8(dv, p+4, k.end-p-4)); break; } parts.push(utf8(dv,p+4,sz)); p+=4+sz; }
+      const name = k.type.charCodeAt(0)===0xA9 ? '©'+k.type.slice(1) : k.type;
+      into[name]=parts.join(' | ');
+    }
+  }
+}
+function findBoxPath(dv, start, end, path){
+  let kids=childBoxes(dv, start, end); let box=null;
+  for (const t of path){ box=kids.find(k=>k.type===t); if(!box) return null; kids=childBoxes(dv, box.body + (t==='stsd'?8:0), box.end); }
+  return box;
+}
+async function parseMp4(file, boxes){
+  const info={ container:'MP4/MOV', brand:null, tracks:[], tags:{} };
+  const ftyp=boxes.find(b=>b.type==='ftyp'); if (ftyp){ const dv=await readSlice(file, ftyp.start, Math.min(ftyp.size,32)); info.brand=fourcc(dv,8); }
+  const moov=boxes.find(b=>b.type==='moov'); if (!moov) { info.note='no moov'; return info; }
+  if (moov.size > 96*1024*1024){ info.note='moov too large'; return info; }
+  const dv=await readSlice(file, moov.start, moov.size);
+  for (const k of childBoxes(dv, moov.hdr, moov.size)){
+    if (k.type==='mvhd'){ const v=dv.getUint8(k.body); const ct = v===1 ? u64(dv,k.body+4) : dv.getUint32(k.body+4); const ts = v===1 ? dv.getUint32(k.body+20) : dv.getUint32(k.body+12); const du = v===1 ? u64(dv,k.body+24) : dv.getUint32(k.body+16);
+      info.mvhdCreation = ct>2082844800 ? new Date((ct-2082844800)*1000).toISOString() : null; info.duration = ts? du/ts : null; }
+    else if (k.type==='udta') parseUdta(dv, k, info.tags);
+    else if (k.type==='meta') parseMetaBox(dv, k, info.tags);
+    else if (k.type==='trak'){
+      const tr={}; const mdia=childBoxes(dv,k.body,k.end).find(x=>x.type==='mdia');
+      if (mdia){ const mk=childBoxes(dv,mdia.body,mdia.end); const hdlr=mk.find(x=>x.type==='hdlr'); if (hdlr) tr.handler=fourcc(dv,hdlr.body+8);
+        const minf=mk.find(x=>x.type==='minf'); if (minf){ const stbl=childBoxes(dv,minf.body,minf.end).find(x=>x.type==='stbl'); if (stbl){ const stsd=childBoxes(dv,stbl.body,stbl.end).find(x=>x.type==='stsd'); if (stsd){ tr.codec=fourcc(dv, stsd.body+8+4); } } } }
+      const tkhd=childBoxes(dv,k.body,k.end).find(x=>x.type==='tkhd'); if (tkhd){ const v=dv.getUint8(tkhd.body); const o = v===1? tkhd.body+4+32 : tkhd.body+4+20; const w=dv.getUint32(o+ (v===1?36:36)+ 4)>>>16; const h=dv.getUint32(o+(v===1?36:36)+8)>>>16; if (w&&h){ tr.w=w; tr.h=h; } }
+      info.tracks.push(tr);
+    }
+  }
+  return info;
+}
+function parseISO6709(s){
+  const m=/([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)(?:([+-]\d+(?:\.\d+)?))?/.exec(String(s||'')); if (!m) return null;
+  const conv=(str, lon)=>{ const sign=str[0]==='-'?-1:1; const body=str.slice(1); const [ip, fp='']=body.split('.'); const dd= lon?3:2;
+    let deg, min=0, sec=0;
+    if (ip.length<=dd) deg=parseFloat(body);
+    else if (ip.length===dd+2){ deg=+ip.slice(0,dd); min=parseFloat(ip.slice(dd)+'.'+fp); }
+    else { deg=+ip.slice(0,dd); min=+ip.slice(dd,dd+2); sec=parseFloat(ip.slice(dd+2)+'.'+fp); }
+    return sign*(deg+min/60+sec/3600); };
+  const lat=conv(m[1],false), lon=conv(m[2],true);
+  if (!isFinite(lat)||!isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180) return null;
+  return { lat, lon, alt: m[3]?parseFloat(m[3]):null };
+}
+function parseIsoDateLocal(s){ // keeps wall-clock as written, plus tz offset if any
+  const m=/(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?(?:\.\d+)?\s*(Z|[+-]\d\d:?\d\d)?/.exec(String(s||'')); if (!m) return null;
+  let tz=null; if (m[7]){ if (m[7]==='Z') tz=0; else { const mm=/([+-])(\d\d):?(\d\d)/.exec(m[7]); tz=(mm[1]==='-'?-1:1)*(+mm[2]*60+ +mm[3]); } }
+  return { y:+m[1], mo:+m[2], d:+m[3], h:+m[4], mi:+m[5], s:+(m[6]||0), tz };
+}
+function parseExifDate(s, off){
+  const m=/(\d{4}):(\d\d):(\d\d)[ T](\d\d):(\d\d):(\d\d)/.exec(String(s||'')); if (!m) return null;
+  let tz=null; if (off){ const mm=/([+-])(\d\d):?(\d\d)/.exec(off); if (mm) tz=(mm[1]==='-'?-1:1)*(+mm[2]*60+ +mm[3]); }
+  if (+m[1]<1980) return null;
+  return { y:+m[1], mo:+m[2], d:+m[3], h:+m[4], mi:+m[5], s:+m[6], tz };
+}
+function dateToWall(date){ return { y:date.getFullYear(), mo:date.getMonth()+1, d:date.getDate(), h:date.getHours(), mi:date.getMinutes(), s:date.getSeconds(), tz:-date.getTimezoneOffset() }; }
+function wallToEpoch(t){ if (!t) return null; if (t.tz!=null) return Date.UTC(t.y,t.mo-1,t.d,t.h,t.mi,t.s) - t.tz*60000; return new Date(t.y,t.mo-1,t.d,t.h,t.mi,t.s).getTime(); }
+async function sniff(file){
+  const n=Math.min(file.size, 32); if (n<12) return {kind:'unknown'};
+  const dv=await readSlice(file, 0, n);
+  if (dv.getUint16(0)===0xFFD8) return {kind:'jpeg'};
+  if (dv.getUint32(0)===0x89504E47) return {kind:'png'};
+  if (fourcc(dv,0)==='RIFF' && fourcc(dv,8)==='WEBP') return {kind:'webp'};
+  if (fourcc(dv,4)==='ftyp'){ const brand=fourcc(dv,8); const compat=[]; for (let o=16;o+4<=n;o+=4) compat.push(fourcc(dv,o));
+    const all=[brand,...compat];
+    if (all.some(b=>['heic','heix','hevc','hevx','mif1','msf1','avif','heim','heis'].includes(b)) && !['qt  ','isom','mp41','mp42','iso5','iso6','avc1','M4V '].includes(brand)) return {kind:'heif', brand};
+    return {kind:'mp4', brand}; }
+  return {kind:'unknown'};
+}
+// Normalise everything into {time, gps, raw}
+async function extractMetadata(file){
+  const out={ time:null, gps:null, raw:{ name:file.name, type:file.type, size:file.size, lastModified: file.lastModified ? new Date(file.lastModified).toISOString() : null }, kind:null, timeSource:null, gpsSource:null };
+  try{
+    const sn=await sniff(file); out.raw.sniff=sn.kind + (sn.brand?` (${sn.brand})`:''); out.kind=sn.kind;
+    let tiff=null;
+    if (sn.kind==='jpeg'){ const j=await parseJpeg(file); out.raw.exifFound=!!(j&&j.exifFound); tiff=j&&j.tiff; }
+    else if (sn.kind==='heif'){ const boxes=await topLevelBoxes(file); out.raw.boxes=boxes.map(b=>b.type).join(','); const h=await parseHeif(file, boxes); out.raw.exifFound=!!h.exifFound; tiff=h.tiff; }
+    else if (sn.kind==='mp4'){ const boxes=await topLevelBoxes(file); out.raw.boxes=boxes.map(b=>b.type).join(','); const m=await parseMp4(file, boxes);
+      out.raw.brand=m.brand; out.raw.mvhdCreationUTC=m.mvhdCreation; out.raw.duration=m.duration; out.raw.tracks=m.tracks; out.raw.tags=m.tags; if (m.note) out.raw.note=m.note;
+      const t=m.tags;
+      const cd = t['com.apple.quicktime.creationdate'] || t['©day'] || t['date'];
+      if (cd){ out.time=parseIsoDateLocal(cd); if (out.time) out.timeSource = t['com.apple.quicktime.creationdate']?'QuickTime creationdate':'udta ©day'; }
+      if (!out.time && m.mvhdCreation){ out.time=dateToWall(new Date(m.mvhdCreation)); out.timeSource='mvhd (UTC→裝置時區)'; }
+      const loc = t['com.apple.quicktime.location.ISO6709'] || t['©xyz'];
+      if (loc){ out.gps=parseISO6709(loc); if (out.gps) out.gpsSource = t['com.apple.quicktime.location.ISO6709']?'QuickTime ISO6709':'udta ©xyz'; }
+    }
+    if (tiff){
+      const ex=tiff.exif||{}, g=tiff.gps||{}, i0=tiff.ifd0||{};
+      out.raw.exif={ DateTimeOriginal: ex[0x9003], OffsetTimeOriginal: ex[0x9011], DateTimeDigitized: ex[0x9004], DateTime: i0[0x0132], Make: i0[0x010F], Model: i0[0x0110], Orientation: i0[0x0112], Software: i0[0x0131] };
+      out.raw.gpsIfd = Object.keys(g).length ? { LatRef:g[1], Lat:g[2], LonRef:g[3], Lon:g[4], Alt:g[6], DateStamp:g[29], TimeStamp:g[7] } : null;
+      out.time = parseExifDate(ex[0x9003], ex[0x9011]) || parseExifDate(ex[0x9004], ex[0x9012]) || parseExifDate(i0[0x0132], ex[0x9010]);
+      if (out.time) out.timeSource='EXIF DateTimeOriginal';
+      if (Array.isArray(g[2]) && Array.isArray(g[4]) && g[2].length>=1 && g[4].length>=1){
+        const toDeg=(a)=> (a[0]||0)+(a[1]||0)/60+(a[2]||0)/3600;
+        let lat=toDeg(g[2]), lon=toDeg(g[4]); if (String(g[1]).toUpperCase().startsWith('S')) lat=-lat; if (String(g[3]).toUpperCase().startsWith('W')) lon=-lon;
+        if (isFinite(lat)&&isFinite(lon)&&(lat||lon)) { out.gps={lat,lon,alt:Array.isArray(g[6])?g[6][0]:null}; out.gpsSource='EXIF GPS'; }
+      }
+    }
+  }catch(e){ out.raw.error=String(e&&e.message||e); }
+  if (!out.time && file.lastModified){ const d=new Date(file.lastModified); if (d.getFullYear()>1990 && Math.abs(Date.now()-d.getTime())>120000){ out.time=dateToWall(d); out.timeSource='檔案修改時間（不可靠）'; } }
+  return out;
+}
+// ---- Audio-only remux: build an .m4a (audio track only) from a MOV/MP4 so decodeAudioData can decode it (iOS refuses the original .mov) ----
+async function extractAudioMp4(file){
+  const boxes=await topLevelBoxes(file); const moov=boxes.find(b=>b.type==='moov'); if (!moov) throw new Error('no moov');
+  if (moov.size > 96*1024*1024) throw new Error('moov too large');
+  const dv=await readSlice(file, moov.start, moov.size); const u8=new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+  const kids=childBoxes(dv, moov.hdr, moov.size); const mvhd=kids.find(k=>k.type==='mvhd'); if (!mvhd) throw new Error('no mvhd');
+  let parts=null;
+  for (const t of kids.filter(k=>k.type==='trak')){
+    const tk=childBoxes(dv,t.body,t.end); const mdia=tk.find(k=>k.type==='mdia'); if (!mdia) continue;
+    const mk=childBoxes(dv,mdia.body,mdia.end); const hdlr=mk.find(k=>k.type==='hdlr'); if (!hdlr || fourcc(dv,hdlr.body+8)!=='soun') continue;
+    const minf=mk.find(k=>k.type==='minf'); if (!minf) continue; const nk=childBoxes(dv,minf.body,minf.end); const stbl=nk.find(k=>k.type==='stbl'); if (!stbl) continue; const sk=childBoxes(dv,stbl.body,stbl.end);
+    const g=(arr,ty)=>arr.find(k=>k.type===ty);
+    parts={ tkhd:g(tk,'tkhd'), mdhd:g(mk,'mdhd'), hdlr, smhd:g(nk,'smhd'), dinf:g(nk,'dinf'), stsd:g(sk,'stsd'), stts:g(sk,'stts'), stsc:g(sk,'stsc'), stsz:g(sk,'stsz'), stco:g(sk,'stco')||g(sk,'co64') };
+    break;
+  }
+  if (!parts || !parts.tkhd || !parts.mdhd || !parts.stsd || !parts.stts || !parts.stsz || !parts.stsc || !parts.stco) throw new Error('no audio track');
+  // sample table -> chunk byte ranges
+  const stsz=parts.stsz; const defSize=dv.getUint32(stsz.body+4); const n=dv.getUint32(stsz.body+8); if (!n) throw new Error('no audio samples');
+  const sizes=new Uint32Array(n); for (let i=0;i<n;i++) sizes[i]= defSize || dv.getUint32(stsz.body+12+4*i);
+  const stco=parts.stco; const nc=dv.getUint32(stco.body+4); const co64=stco.type==='co64'; const offs=new Array(nc); for (let i=0;i<nc;i++) offs[i]= co64 ? u64(dv,stco.body+8+8*i) : dv.getUint32(stco.body+8+4*i);
+  const stsc=parts.stsc; const ne=dv.getUint32(stsc.body+4); const ent=[]; for (let i=0;i<ne;i++){ const b=stsc.body+8+12*i; ent.push({first:dv.getUint32(b), spc:dv.getUint32(b+4)}); }
+  const chunks=[]; let si=0;
+  for (let c=0;c<nc && si<n;c++){ let spc=ent.length?ent[0].spc:1; for (const e of ent){ if (e.first-1<=c) spc=e.spc; } let len=0; for (let k=0;k<spc && si<n;k++,si++) len+=sizes[si]; chunks.push({off:offs[c], len}); }
+  const total=chunks.reduce((s,c)=>s+c.len,0); if (total > 256*1024*1024) throw new Error('audio too large');
+  const payload=new Uint8Array(total); let p=0;
+  for (const c of chunks){ if (c.off+c.len > file.size) throw new Error('chunk out of file'); const b=new Uint8Array(await file.slice(c.off, c.off+c.len).arrayBuffer()); payload.set(b,p); p+=c.len; }
+  // box builders
+  const be32=(...vals)=>{ const o=new Uint8Array(4*vals.length); const d=new DataView(o.buffer); vals.forEach((v,i)=>d.setUint32(4*i,v)); return o; };
+  const box=(type, ...pl)=>{ const len=8+pl.reduce((s,x)=>s+x.length,0); const out=new Uint8Array(len); new DataView(out.buffer).setUint32(0,len); for (let i=0;i<4;i++) out[4+i]=type.charCodeAt(i); let q=8; for (const x of pl){ out.set(x,q); q+=x.length; } return out; };
+  const raw=(b)=>u8.subarray(b.start, b.end);
+  const stscB=box('stsc', be32(0,1,1,n,1)); const stcoB=box('stco', be32(0,1,0));
+  const dinfB = parts.dinf ? raw(parts.dinf) : box('dinf', box('dref', be32(0,1), box('url ', be32(1))));
+  const smhdB = parts.smhd ? raw(parts.smhd) : box('smhd', be32(0,0));
+  const stblB=box('stbl', raw(parts.stsd), raw(parts.stts), stscB, raw(parts.stsz), stcoB);
+  const minfB=box('minf', smhdB, dinfB, stblB);
+  const mdiaB=box('mdia', raw(parts.mdhd), raw(parts.hdlr), minfB);
+  const trakB=box('trak', raw(parts.tkhd), mdiaB);
+  const moovB=box('moov', raw(mvhd), trakB);
+  const ftypB=box('ftyp', new Uint8Array([0x4d,0x34,0x41,0x20, 0,0,0,0, 0x4d,0x34,0x41,0x20, 0x69,0x73,0x6f,0x6d, 0x6d,0x70,0x34,0x32]));
+  // patch the single chunk offset (stco is the last box in stbl, which is the last box in minf/mdia/trak/moov)
+  const stcoOffsetField = moovB.length - 4; new DataView(moovB.buffer, moovB.byteOffset).setUint32(stcoOffsetField, ftypB.length + moovB.length + 8);
+  const mdatB=box('mdat', payload);
+  const out=new Uint8Array(ftypB.length+moovB.length+mdatB.length); out.set(ftypB,0); out.set(moovB,ftypB.length); out.set(mdatB,ftypB.length+moovB.length);
+  return out.buffer;
+}
+// ==== PARSERS END ====
+
+/* =========================================================
+   Time formatting
+   ========================================================= */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DAYS_ZH=['日','一','二','三','四','五','六'];
+const TIME_PRESETS=[
+  {id:'h:mm A', label:'10:32 AM'},
+  {id:'HH:mm', label:'10:32'},
+  {id:'a h:mm', label:'上午 10:32'},
+  {id:'YYYY/MM/DD HH:mm', label:'2024/05/01 10:32'},
+  {id:'YYYY.MM.DD h:mm A', label:'2024.05.01 10:32 AM'},
+  {id:'M月D日 HH:mm', label:'5月1日 10:32'},
+  {id:'M月D日 a h:mm', label:'5月1日 上午 10:32'},
+  {id:'MMM D, YYYY · h:mm A', label:'May 1, 2024 · 10:32 AM'},
+  {id:'MMM D · h:mm A', label:'May 1 · 10:32 AM'},
+  {id:'ddd h:mm A', label:'Wed 10:32 AM'},
+  {id:'EEE HH:mm', label:'週三 10:32'},
+  {id:'YYYY.MM.DD', label:'2024.05.01（只有日期）'},
+  {id:'MMM D, YYYY', label:'May 1, 2024（只有日期）'},
+  {id:'M月D日', label:'5月1日（只有日期）'},
+  {id:'custom', label:'自訂…'},
+];
+function formatTime(t, pattern){
+  if (!t) return '';
+  const h12 = t.h%12===0 ? 12 : t.h%12; const dow = new Date(t.y,t.mo-1,t.d).getDay();
+  const map={ YYYY:String(t.y), YY:String(t.y).slice(-2), MMMM:MONTHS[t.mo-1], MMM:MONTHS[t.mo-1].slice(0,3), MM:pad2(t.mo), M:String(t.mo), DD:pad2(t.d), D:String(t.d),
+    dddd:DAYS[dow], ddd:DAYS[dow].slice(0,3), EEE:'週'+DAYS_ZH[dow], HH:pad2(t.h), H:String(t.h), hh:pad2(h12), h:String(h12), mm:pad2(t.mi), ss:pad2(t.s), A:t.h<12?'AM':'PM', a:t.h<12?'上午':'下午' };
+  return String(pattern||'').replace(/YYYY|YY|MMMM|MMM|MM|M|DD|D|dddd|ddd|EEE|HH|H|hh|h|mm|ss|A|a/g, (k)=>map[k]);
+}
+const SAMPLE_TIME={y:2024,mo:5,d:1,h:10,mi:32,s:0,tz:480};
+
+/* =========================================================
+   State
+   ========================================================= */
+const FONTS=[
+  {n:'系統無襯線（SF / 蘋方）', v:'-apple-system, "SF Pro Text", "PingFang TC", "Helvetica Neue", "Noto Sans TC", sans-serif'},
+  {n:'圓體（SF Rounded）', v:'ui-rounded, "SF Pro Rounded", "PingFang TC", "Hiragino Maru Gothic ProN", sans-serif'},
+  {n:'襯線（New York / 宋體）', v:'ui-serif, "New York", "Songti TC", Georgia, serif'},
+  {n:'等寬（SF Mono）', v:'ui-monospace, "SF Mono", Menlo, monospace'},
+  {n:'手寫（Snell Roundhand）', v:'"Snell Roundhand", "Bradley Hand", "Savoye LET", cursive'},
+  {n:'粉筆（Chalkboard SE）', v:'"Chalkboard SE", "Marker Felt", "Comic Sans MS", sans-serif'},
+  {n:'筆記（Noteworthy）', v:'Noteworthy, "Bradley Hand", cursive'},
+  {n:'Georgia', v:'Georgia, "Times New Roman", serif'},
+  {n:'Futura', v:'Futura, "Avenir Next", "Helvetica Neue", sans-serif'},
+  {n:'Didot', v:'Didot, "Bodoni 72", Georgia, serif'},
+];
+const DEFAULT_STYLE={ timeFormat:'h:mm A', customPattern:'M月D日 a h:mm', layout:'time-place', pin:true, defaultOn:true, font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18, pos:6, mx:6, my:18, filter:{preset:'none', strength:100, grain:50, vig:50} };
+const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, setBitrate:!isIOS, bitrate:'10000000', fps:'30' };
+const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
+try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style) Object.assign(state.style, saved.style); if (saved.output) Object.assign(state.output, saved.output); }catch(e){}
+state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
+function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
+let clipSeq=0;
+
+/* =========================================================
+   Clips: add, thumbnails, metadata
+   ========================================================= */
+async function addFiles(files){
+  if (!files || !files.length) return;
+  toast(`讀取 ${files.length} 個檔案…`);
+  const added=[];
+  for (const file of files){
+    const meta = await extractMetadata(file);
+    let kind = file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : (meta.kind==='mp4' ? 'video' : meta.kind==='unknown' ? null : 'image');
+    if (!kind){ toast(`略過不支援的檔案：${file.name}`); continue; }
+    const clip={ id:'c'+(++clipSeq), file, kind, name:file.name, url:URL.createObjectURL(file), duration: kind==='image' ? +state.output.photoDur : 0, start:0, end:0, w:0, h:0, thumb:null,
+      meta, time: meta.time, timeSource: meta.timeSource, gps: meta.gps, gpsSource: meta.gpsSource,
+      label:{ enabled: state.style.defaultOn, timeMode:'auto', timeText:'', place:'' }, ready:false, err:null };
+    if (clip.kind==='image') clip.end=clip.duration;
+    state.clips.push(clip); added.push(clip);
+  }
+  if (state.autoSort) sortClips();
+  renderClips();
+  for (const c of added){ await loadClipInfo(c); renderClips(); }
+  updateSummary(); renderStylePreview();
+  toast(`已加入 ${added.length} 個素材`);
+}
+async function loadClipInfo(clip){
+  try{
+    if (clip.kind==='image'){
+      const img=new Image(); img.src=clip.url; await img.decode().catch(()=>waitEvent(img,'load',15000));
+      const honored = await exifOrientationHonored;
+      const o = honored ? 1 : (+(clip.meta && clip.meta.raw && clip.meta.raw.exif && clip.meta.raw.exif.Orientation) || 1);
+      clip.img = orientedCopy(img, o, 2160); clip.w=clip.img.width; clip.h=clip.img.height; clip.orientationApplied = o>1;
+      clip.thumb = makeThumbFromSource(clip.img, clip.w, clip.h);
+    } else {
+      const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.setAttribute('playsinline',''); v.preload='metadata'; v.src=clip.url;
+      await waitEvent(v,'loadedmetadata',20000);
+      clip.duration=isFinite(v.duration)?v.duration:0; clip.w=v.videoWidth; clip.h=v.videoHeight; clip.end=clip.duration;
+      try{ v.currentTime=Math.min(0.1, clip.duration/2); await waitEvent(v,'seeked',6000); clip.thumb=makeThumbFromSource(v, clip.w, clip.h); }catch(e){ clip.thumb=null; }
+      v.removeAttribute('src'); v.load();
+    }
+    clip.ready=true;
+  }catch(e){ clip.err=String(e&&e.message||e); clip.ready=true; }
+}
+// Does this browser already apply EXIF orientation to <img>/drawImage? (probe: 2x1 JPEG with Orientation=6 should display as 1x2)
+const exifOrientationHonored = new Promise((res)=>{ const img=new Image(); img.onload=()=>res(img.naturalWidth===1 && img.naturalHeight===2); img.onerror=()=>res(true);
+  img.src='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAABAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDkJv8AXP8A7x/nRRRX29D+FH0RjW/iS9Wf/9k='; });
+// Copy an image into a canvas with EXIF orientation applied (if the browser didn't) and the long side capped, so export frames draw cheaply.
+function orientedCopy(img, o, maxSide){
+  const rw=img.naturalWidth||img.width, rh=img.naturalHeight||img.height; const swap=o>=5; const ow=swap?rh:rw, oh=swap?rw:rh;
+  const sc=Math.min(1, maxSide/Math.max(ow,oh)); const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(ow*sc)); c.height=Math.max(1,Math.round(oh*sc));
+  const ctx=c.getContext('2d'); ctx.scale(sc,sc);
+  switch(o){ case 2: ctx.transform(-1,0,0,1,rw,0); break; case 3: ctx.transform(-1,0,0,-1,rw,rh); break; case 4: ctx.transform(1,0,0,-1,0,rh); break;
+    case 5: ctx.transform(0,1,1,0,0,0); break; case 6: ctx.transform(0,1,-1,0,rh,0); break; case 7: ctx.transform(0,-1,-1,0,rh,rw); break; case 8: ctx.transform(0,-1,1,0,0,rw); break; }
+  try{ ctx.drawImage(img,0,0); }catch(e){}
+  return c;
+}
+function makeThumbFromSource(src, sw, sh){
+  try{ const c=document.createElement('canvas'); const W=144,H=192; c.width=W; c.height=H; const ctx=c.getContext('2d'); drawMedia(ctx,W,H,src,sw,sh,'cover'); return c.toDataURL('image/jpeg',0.7); }catch(e){ return null; }
+}
+function clipEpoch(c){ const e=wallToEpoch(c.time); return e==null?Infinity:e; }
+function sortClips(){ state.clips.sort((a,b)=>clipEpoch(a)-clipEpoch(b)); }
+function clipLen(c){ return c.kind==='image' ? c.duration : Math.max(0, c.end-c.start); }
+function totalLen(){ return state.clips.reduce((s,c)=>s+clipLen(c),0); }
+function updateSummary(){
+  $('#clipSummary').textContent = state.clips.length ? `${state.clips.length} 個素材 · 共 ${fmtDur(totalLen())}` : '尚未加入素材';
+  $('#exTotal').textContent = `${Math.round(totalLen())} 秒 · ${state.clips.length} 個素材 · ${state.clips.filter(c=>c.label.enabled).length} 個有標籤`;
+  $('#btnExport').disabled = !state.clips.length || state.exporting;
+}
+function labelLines(clip, st=state.style){
+  const pattern = st.timeFormat==='custom' ? st.customPattern : st.timeFormat;
+  const timeText = clip.label.timeMode==='manual' ? clip.label.timeText : formatTime(clip.time, pattern);
+  let place = clip.label.place || '';
+  if (place && st.pin) place='📍 '+place;
+  const lines=[];
+  switch(st.layout){
+    case 'time-place': if (timeText) lines.push({text:timeText, scale:1}); if (place) lines.push({text:place, scale:.72}); break;
+    case 'place-time': if (place) lines.push({text:place, scale:1}); if (timeText) lines.push({text:timeText, scale:.72}); break;
+    case 'inline': { const t=[timeText, place].filter(Boolean).join('  ·  '); if (t) lines.push({text:t, scale:1}); break; }
+    case 'time-only': if (timeText) lines.push({text:timeText, scale:1}); break;
+    case 'place-only': if (place) lines.push({text:place, scale:1}); break;
+  }
+  return lines;
+}
+
+/* =========================================================
+   Drawing
+   ========================================================= */
+const blurA=document.createElement('canvas'); blurA.width=18; blurA.height=32; const blurB=document.createElement('canvas'); blurB.width=90; blurB.height=160;
+function drawMedia(ctx, W, H, src, sw, sh, fit){
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+  if (!src || !sw || !sh) return;
+  if (fit==='blur'){ // cheap blur: downscale twice, then upscale with smoothing
+    try{ const a=blurA.getContext('2d'), b=blurB.getContext('2d'); const s2=Math.max(blurA.width/sw, blurA.height/sh);
+      a.drawImage(src,(blurA.width-sw*s2)/2,(blurA.height-sh*s2)/2,sw*s2,sh*s2); b.imageSmoothingEnabled=true; b.drawImage(blurA,0,0,blurB.width,blurB.height);
+      ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(blurB,0,0,W,H); ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(0,0,W,H); }catch(e){}
+  }
+  const s = (fit==='contain'||fit==='blur') ? Math.min(W/sw, H/sh) : Math.max(W/sw, H/sh);
+  const dw=sw*s, dh=sh*s; try{ ctx.drawImage(src, (W-dw)/2, (H-dh)/2, dw, dh); }catch(e){}
+}
+function roundRectPath(ctx,x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function hexToRgba(hex, a){ const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex||'#000000'); if(!m) return `rgba(0,0,0,${a})`; return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`; }
+function drawLabel(ctx, W, H, lines, st=state.style){
+  if (!lines || !lines.length) return;
+  const k=W/1080; const base=st.size*k; const font=FONTS[st.font]||FONTS[0];
+  const pad=base*0.42, gap=base*0.18, radius=st.radius*k;
+  const measured=lines.map(l=>{ const px=base*l.scale; ctx.font=`${st.weight} ${px}px ${font.v}`; return {text:l.text, px, w:ctx.measureText(l.text).width, lh:px*1.2}; });
+  const bw=Math.min(W*0.92, Math.max(...measured.map(m=>m.w))+pad*2); const bh=measured.reduce((s,m)=>s+m.lh,0)+gap*(measured.length-1)+pad*1.4;
+  const col=st.pos%3, row=Math.floor(st.pos/3); const mx=W*st.mx/100, my=H*st.my/100;
+  const x = col===0 ? mx : col===1 ? (W-bw)/2 : W-mx-bw;
+  const y = row===0 ? my : row===1 ? (H-bh)/2 : H-my-bh;
+  ctx.save();
+  if (st.bgAlpha>0){ ctx.fillStyle=hexToRgba(st.bg, st.bgAlpha/100); roundRectPath(ctx,x,y,bw,bh,radius); ctx.fill(); }
+  ctx.fillStyle=st.color; ctx.textBaseline='middle'; ctx.textAlign = col===0?'left':col===1?'center':'right';
+  if (st.shadow){ ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=base*0.18; ctx.shadowOffsetY=base*0.04; }
+  const tx = col===0 ? x+pad : col===1 ? x+bw/2 : x+bw-pad;
+  let cy=y+pad*0.7;
+  for (const m of measured){ ctx.font=`${st.weight} ${m.px}px ${font.v}`; const maxW=bw-pad*2; let text=m.text; while (ctx.measureText(text).width>maxW && text.length>1) text=text.slice(0,-2)+'…'; ctx.fillText(text, tx, cy+m.lh/2); cy+=m.lh+gap; }
+  ctx.restore();
+}
+/* ===== Film-look grading (WebGL, applied to the media layer only; labels stay clean) ===== */
+const FILM_PRESETS=[
+  {id:'none', n:'無濾鏡', hint:'原始色彩'},
+  {id:'cc', n:'經典正片', hint:'Classic Chrome 風：低飽和、硬調、偏冷的陰影，街拍與城市旅遊感', p:{sat:.78,con:1.12,exp:1.0,temp:-.02,tint:0,fade:.05,sh:[-.03,0,.03],hi:[.03,.015,-.02],split:.6,grain:.05,vig:.22,bw:0}},
+  {id:'cneg', n:'經典負片', hint:'Classic Neg 風：青綠陰影、暖黃亮部、高對比，底片味最重', p:{sat:.85,con:1.25,exp:.98,temp:0,tint:-.02,fade:.07,sh:[-.04,.01,.04],hi:[.04,.03,-.02],split:.8,grain:.08,vig:.25,bw:0}},
+  {id:'nneg', n:'懷舊負片', hint:'Nostalgic Neg 風：琥珀色亮部、提亮的暗部，溫暖的回憶感', p:{sat:.9,con:1.0,exp:1.02,temp:.06,tint:.01,fade:.08,sh:[0,0,.02],hi:[.06,.03,-.02],split:.7,grain:.06,vig:.18,bw:0}},
+  {id:'astia', n:'柔和正片', hint:'Astia 風：柔和對比、漂亮膚色，適合人物', p:{sat:1.05,con:.95,exp:1.03,temp:.02,tint:.01,fade:.03,sh:[0,0,.01],hi:[.02,.01,0],split:.3,grain:.03,vig:.12,bw:0}},
+  {id:'velvia', n:'鮮豔正片', hint:'Velvia 風：高飽和、高對比，風景與藍天綠地', p:{sat:1.35,con:1.2,exp:1.02,temp:0,tint:-.01,fade:0,sh:[0,0,.02],hi:[.01,0,0],split:.3,grain:.03,vig:.15,bw:0}},
+  {id:'eterna', n:'電影', hint:'Eterna 風：低飽和、低對比、灰階柔和，影片最耐看', p:{sat:.7,con:.85,exp:1.0,temp:-.01,tint:0,fade:.1,sh:[-.03,0,.03],hi:[.02,.01,0],split:.5,grain:.04,vig:.2,bw:0}},
+  {id:'acros', n:'黑白', hint:'Acros 風：細顆粒、高反差黑白', p:{sat:0,con:1.15,exp:1.0,temp:0,tint:0,fade:.04,sh:[0,0,0],hi:[0,0,0],split:0,grain:.1,vig:.25,bw:1}},
+];
+const GRADE_VS='attribute vec2 a;uniform vec2 sc;varying vec2 v;void main(){v=a*0.5+0.5;gl_Position=vec4(a*sc,0.0,1.0);}';
+const GRADE_FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 v;uniform sampler2D t;uniform vec2 res;
+uniform float sat,con,expo,temp,tint,fade,split,grain,vig,bw,mixv,seed,mul;uniform vec3 sh,hi;
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec4 o=texture2D(t,v); vec3 c=o.rgb*expo;
+  c.r*=1.0+temp; c.b*=1.0-temp; c.g*=1.0+tint;
+  vec3 s=c*c*(3.0-2.0*c); c=mix(c,s,clamp((con-1.0)*2.0,-1.0,1.0));
+  c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,sat);
+  if(bw>0.5){ c=vec3(dot(c,vec3(.35,.5,.15))); }
+  float l=dot(c,vec3(.299,.587,.114));
+  c+=split*(sh*(1.0-smoothstep(0.0,0.6,l))+hi*smoothstep(0.4,1.0,l));
+  c=mix(c,c*0.82+0.11,clamp(fade*2.5,0.0,1.0));
+  float n=hash(floor(gl_FragCoord.xy*0.5)+seed); c+=(n-0.5)*grain*(1.0-l*0.6);
+  vec2 p=gl_FragCoord.xy/res; float d=distance(p,vec2(0.5)); c*=1.0-vig*smoothstep(0.35,0.9,d);
+  c=clamp(c,0.0,1.0);
+  gl_FragColor=vec4(mix(o.rgb,c,mixv)*mul,o.a);
+}`;
+// grade = the WebGL renderer: media (fit/crop, optional blurred backdrop) -> film grading -> label overlay. Falls back to canvas 2D if WebGL is unavailable.
+const grade={gl:null,canvas:null,failed:false,u:{},texMedia:null,texLabel:null,texBlur:null,fbo:null,mediaKey:'',label:{key:'',c:null},frame:0,BW:36,BH:64};
+function gradeInit(){
+  if (grade.gl) return true; if (grade.failed) return false;
+  try{
+    const c=document.createElement('canvas'); const gl=c.getContext('webgl',{alpha:false,premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false,depth:false,stencil:false}); if (!gl) throw new Error('no webgl');
+    const mk=(type,src)=>{ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+    const prog=gl.createProgram(); gl.attachShader(prog,mk(gl.VERTEX_SHADER,GRADE_VS)); gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,GRADE_FS)); gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
+    const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW); const loc=gl.getAttribLocation(prog,'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const mkTex=()=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); return t; };
+    grade.texMedia=mkTex(); grade.texLabel=mkTex(); grade.texBlur=mkTex();
+    gl.bindTexture(gl.TEXTURE_2D,grade.texBlur); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,grade.BW,grade.BH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    grade.fbo=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,grade.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,grade.texBlur,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.uniform1i(gl.getUniformLocation(prog,'t'),0);
+    for (const u of ['sat','con','expo','temp','tint','fade','split','grain','vig','bw','mixv','seed','mul','sh','hi','sc','res']) grade.u[u]=gl.getUniformLocation(prog,u);
+    c.addEventListener('webglcontextlost',(e)=>{ e.preventDefault(); grade.gl=null; },false);
+    grade.gl=gl; grade.canvas=c; return true;
+  }catch(e){ console.warn('webgl init failed', e); grade.failed=true; return false; }
+}
+function activePreset(st=state.style){ const f=st.filter||{}; const p=FILM_PRESETS.find(x=>x.id===f.preset); return (p && p.p) ? p : null; }
+function gradeUniforms(q, f, o){
+  const gl=grade.gl, u=grade.u;
+  if (q){ gl.uniform1f(u.sat,q.sat); gl.uniform1f(u.con,q.con); gl.uniform1f(u.expo,q.exp); gl.uniform1f(u.temp,q.temp); gl.uniform1f(u.tint,q.tint); gl.uniform1f(u.fade,q.fade); gl.uniform1f(u.split,q.split); gl.uniform1f(u.bw,q.bw);
+    gl.uniform1f(u.grain, o.grain ? q.grain*(f.grain/50) : 0); gl.uniform1f(u.vig, o.vig ? q.vig*(f.vig/50) : 0); gl.uniform1f(u.mixv,f.strength/100); gl.uniform3fv(u.sh,q.sh); gl.uniform3fv(u.hi,q.hi); }
+  else { gl.uniform1f(u.mixv,0); gl.uniform1f(u.grain,0); gl.uniform1f(u.vig,0); }
+  gl.uniform1f(u.mul, o.mul==null?1:o.mul); gl.uniform1f(u.seed, Math.random()*1000); gl.uniform2f(u.sc, o.sx==null?1:o.sx, o.sy==null?1:o.sy); gl.uniform2f(u.res, o.rw, o.rh);
+}
+function gradeUpload(tex, src, premult){ const gl=grade.gl; gl.bindTexture(gl.TEXTURE_2D,tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premult); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src); }
+function styleKey(st){ return [st.font,st.weight,st.size,st.color,st.shadow,st.bg,st.bgAlpha,st.radius,st.pos,st.mx,st.my].join('|'); }
+// Render one frame into grade.canvas. key: cache key for a static source (photo) so it is uploaded once; null for video (uploaded every frame).
+function glRender(W,H,src,sw,sh,fit,lines,st,key){
+  const gl=grade.gl, c=grade.canvas; if (c.width!==W||c.height!==H){ c.width=W; c.height=H; grade.label.key=''; }
+  const q=activePreset(st) ? activePreset(st).p : null; const f=st.filter||{strength:100,grain:50,vig:50};
+  gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
+  let haveMedia=false;
+  if (src && sw && sh){ try{ if (!(key && grade.mediaKey===key)){ gradeUpload(grade.texMedia, src, false); grade.mediaKey=key||''; } haveMedia=true; }catch(e){ grade.mediaKey=''; } }
+  if (haveMedia && fit==='blur'){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,grade.fbo); gl.viewport(0,0,grade.BW,grade.BH); gl.bindTexture(gl.TEXTURE_2D,grade.texMedia);
+    const s=Math.max(grade.BW/sw, grade.BH/sh); gradeUniforms(q,f,{grain:false,vig:false,sx:sw*s/grade.BW,sy:sh*s/grade.BH,rw:grade.BW,rh:grade.BH}); gl.drawArrays(gl.TRIANGLES,0,6);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindTexture(gl.TEXTURE_2D,grade.texBlur); gradeUniforms(null,f,{mul:0.72,rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6);
+  } else { gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); }
+  if (haveMedia){ const s = fit==='cover' ? Math.max(W/sw,H/sh) : Math.min(W/sw,H/sh); gl.bindTexture(gl.TEXTURE_2D,grade.texMedia); gradeUniforms(q,f,{grain:true,vig:true,sx:sw*s/W,sy:sh*s/H,rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6); }
+  if (lines && lines.length){
+    const lk=W+'x'+H+'|'+JSON.stringify(lines)+'|'+styleKey(st);
+    if (grade.label.key!==lk){ let lc=grade.label.c; if (!lc){ lc=document.createElement('canvas'); grade.label.c=lc; } if (lc.width!==W||lc.height!==H){ lc.width=W; lc.height=H; } const lctx=lc.getContext('2d'); lctx.clearRect(0,0,W,H); drawLabel(lctx,W,H,lines,st); gradeUpload(grade.texLabel, lc, true); grade.label.key=lk; }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D,grade.texLabel); gradeUniforms(null,f,{rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6); gl.disable(gl.BLEND);
+  }
+  // 2x2 px alternating dither in the corner: keeps captureStream emitting frames for static photos (invisible)
+  grade.frame++; gl.enable(gl.SCISSOR_TEST); gl.scissor(0,0,2,2); gl.clearColor(grade.frame%2?0:1/255,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+}
+// Render into a 2D canvas (previews): via WebGL when available, otherwise plain canvas drawing (no filter).
+function renderFrameTo(ctx2d,W,H,src,sw,sh,fit,lines,key){
+  if (!state.exporting && gradeInit()){ glRender(W,H,src,sw,sh,fit,lines,state.style,key); ctx2d.drawImage(grade.canvas,0,0,W,H); return; }
+  drawMedia(ctx2d,W,H,src,sw,sh,fit); if (lines && lines.length) drawLabel(ctx2d,W,H,lines);
+}
+function drawPlaceholder(ctx, W, H){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2b3a67'); g.addColorStop(.6,'#7a4c74'); g.addColorStop(1,'#f08a5d'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(W*0.75,H*0.22,W*0.14,0,Math.PI*2); ctx.fill();
+}
+function renderStylePreview(){
+  const c=$('#stylePreview'); const ctx=c.getContext('2d'); const W=c.width,H=c.height;
+  if (state.exporting) return;
+  const clip=state.clips.find(x=>x.ready && (x.img || x.thumb));
+  const lines = clip ? labelLines(clip) : labelLines({label:{enabled:true,timeMode:'auto',place:'Hsinchu, Taiwan'}, time:SAMPLE_TIME});
+  if (clip && clip.img){ renderFrameTo(ctx,W,H,clip.img,clip.w,clip.h,state.output.fit,lines,'clip:'+clip.id); return; }
+  if (clip && clip.thumb){ const img=new Image(); img.onload=()=>{ renderFrameTo(ctx,W,H,img,img.width,img.height,'cover',lines,'thumb:'+clip.id); }; img.src=clip.thumb; return; }
+  if (!grade.placeholder){ const pc=document.createElement('canvas'); pc.width=540; pc.height=960; drawPlaceholder(pc.getContext('2d'),540,960); grade.placeholder=pc; }
+  renderFrameTo(ctx,W,H,grade.placeholder,540,960,'cover',lines,'placeholder');
+}
+
+/* =========================================================
+   Clip list UI
+   ========================================================= */
+function timeStr(c){ if (!c.time) return ''; const t=c.time; return `${t.y}/${pad2(t.mo)}/${pad2(t.d)} ${pad2(t.h)}:${pad2(t.mi)}`; }
+function renderClips(){
+  const list=$('#clipList'); $('#emptyHint').classList.toggle('hidden', !!state.clips.length);
+  list.innerHTML = state.clips.map((c,i)=>`
+  <div class="clip" data-id="${c.id}">
+    <div class="thumb" style="${c.thumb?`background-image:url(${c.thumb})`:''}"><span class="idx">${i+1}</span><span class="dur">${c.kind==='image'?'📷 ':'🎥 '}${fmtDur(clipLen(c))}</span></div>
+    <div class="info">
+      <div class="t ellip">${c.time ? esc(timeStr(c)) : '<span class="tag warn">無拍攝時間</span>'}</div>
+      <div class="ellip">${c.gps ? `<span class="tag ok">GPS</span>${esc(c.gps.lat.toFixed(4))}, ${esc(c.gps.lon.toFixed(4))}` : '<span class="tag">無 GPS</span>'}</div>
+      <div class="ellip muted">${c.label.place ? '📍 '+esc(c.label.place) : (c.label.enabled ? '<span class="small">未填地點</span>' : '')}</div>
+      <div class="ellip small">${esc(c.name)}${c.err?` <span class="tag bad">讀取失敗</span>`:''}${!c.ready?' <span class="tag">載入中…</span>':''}</div>
+      <div class="row" style="gap:8px;margin-top:2px"><span class="small">標籤</span><label class="switch" style="transform:scale(.8);transform-origin:left center"><input type="checkbox" data-act="label" ${c.label.enabled?'checked':''}><i></i></label></div>
+    </div>
+    <div class="ctrls">
+      <div class="row"><button class="icon-btn" data-act="up" ${i===0?'disabled':''}>▲</button><button class="icon-btn" data-act="down" ${i===state.clips.length-1?'disabled':''}>▼</button></div>
+      <div class="row"><button class="icon-btn" data-act="edit" title="編輯">✂️</button><button class="icon-btn" data-act="del" title="刪除">🗑</button></div>
+    </div>
+  </div>`).join('');
+  updateSummary();
+}
+$('#clipList').addEventListener('click', (e)=>{
+  const btn=e.target.closest('[data-act]'); if (!btn) return; const card=e.target.closest('.clip'); const id=card.dataset.id; const i=state.clips.findIndex(c=>c.id===id); if (i<0) return;
+  const act=btn.dataset.act;
+  if (act==='up' && i>0){ [state.clips[i-1],state.clips[i]]=[state.clips[i],state.clips[i-1]]; state.autoSort=false; renderClips(); }
+  else if (act==='down' && i<state.clips.length-1){ [state.clips[i+1],state.clips[i]]=[state.clips[i],state.clips[i+1]]; state.autoSort=false; renderClips(); }
+  else if (act==='del'){ const c=state.clips[i]; state.clips.splice(i,1); try{ URL.revokeObjectURL(c.url); }catch(e2){} renderClips(); renderStylePreview(); }
+  else if (act==='edit'){ openEditor(id); }
+});
+$('#clipList').addEventListener('change', (e)=>{ const inp=e.target.closest('input[data-act=label]'); if (!inp) return; const id=e.target.closest('.clip').dataset.id; const c=state.clips.find(x=>x.id===id); if (c){ c.label.enabled=inp.checked; updateSummary(); } });
+$('#btnPick').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); });
+$('#filePick').addEventListener('change', (e)=>{ addFiles(Array.from(e.target.files||[])); });
+$('#btnSort').addEventListener('click', ()=>{ state.autoSort=true; sortClips(); renderClips(); toast('已依拍攝時間排序'); });
+$('#btnClear').addEventListener('click', ()=>{ if (!state.clips.length) return; openConfirm('清空所有素材？', ()=>{ for (const c of state.clips){ try{URL.revokeObjectURL(c.url);}catch(e){} } state.clips=[]; renderClips(); renderStylePreview(); }); });
+
+/* =========================================================
+   Sheet (editor / confirm)
+   ========================================================= */
+function openSheet(html){ $('#sheetBody').innerHTML=html; $('#sheet').classList.add('open'); $('#sheetBg').classList.add('open'); }
+function closeSheet(){ $('#sheet').classList.remove('open'); $('#sheetBg').classList.remove('open'); if (editorCleanup){ editorCleanup(); editorCleanup=null; } }
+$('#sheetBg').addEventListener('click', closeSheet);
+function openConfirm(msg, onOk){
+  openSheet(`<div style="padding:10px 0 4px;font-weight:600;font-size:16px">${esc(msg)}</div><div class="row" style="gap:10px;margin-top:16px"><button class="btn grow" id="cfNo">取消</button><button class="btn primary grow" id="cfYes">確定</button></div>`);
+  $('#cfNo').onclick=closeSheet; $('#cfYes').onclick=()=>{ closeSheet(); onOk(); };
+}
+let editorCleanup=null;
+function openEditor(id){
+  const c=state.clips.find(x=>x.id===id); if (!c) return;
+  const isVideo=c.kind==='video';
+  const timeAuto = c.meta.time ? `${timeStr({time:c.meta.time})}（來源：${esc(c.meta.timeSource||'')}）` : '檔案中讀不到拍攝時間';
+  const gpsStr = c.gps ? `${c.gps.lat.toFixed(5)}, ${c.gps.lon.toFixed(5)}（來源：${esc(c.gpsSource||'')}）` : '檔案中讀不到 GPS';
+  const dtVal = c.time ? `${c.time.y}-${pad2(c.time.mo)}-${pad2(c.time.d)}T${pad2(c.time.h)}:${pad2(c.time.mi)}` : '';
+  openSheet(`
+    <div class="row between"><div style="font-weight:700">${isVideo?'🎥 影片片段':'📷 照片'}</div><button class="btn sm" id="edDone">完成</button></div>
+    <div class="preview-wrap"><canvas class="preview" id="edPreview" width="540" height="960"></canvas></div>
+    ${isVideo ? `
+    <div class="card">
+      <div class="row between"><b>修剪</b><span class="muted" id="edLenTxt"></span></div>
+      <div class="trim-bar" id="edTrimBar"><div class="sel" id="edSel"></div><div class="pos" id="edPos"></div></div>
+      <label class="field"><span>開始 <b id="edStartTxt"></b></span><input type="range" id="edStart" min="0" max="${c.duration}" step="0.05" value="${c.start}"></label>
+      <div class="tiny-steps"><button class="btn sm" data-nudge="start:-1">−1s</button><button class="btn sm" data-nudge="start:-0.1">−0.1</button><button class="btn sm" data-nudge="start:0.1">+0.1</button><button class="btn sm" data-nudge="start:1">+1s</button></div>
+      <label class="field"><span>結束 <b id="edEndTxt"></b></span><input type="range" id="edEnd" min="0" max="${c.duration}" step="0.05" value="${c.end}"></label>
+      <div class="tiny-steps"><button class="btn sm" data-nudge="end:-1">−1s</button><button class="btn sm" data-nudge="end:-0.1">−0.1</button><button class="btn sm" data-nudge="end:0.1">+0.1</button><button class="btn sm" data-nudge="end:1">+1s</button></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" id="edPlay">▶ 試聽這段</button></div>
+    </div>` : `
+    <div class="card"><label class="field"><span>顯示秒數 <b id="edPhotoDurTxt">${c.duration} 秒</b></span><input type="range" id="edPhotoDur" min="1" max="10" step="0.5" value="${c.duration}"></label></div>`}
+    <div class="card">
+      <div class="row between"><b>加上「時間＋地點」標籤</b><label class="switch"><input type="checkbox" id="edLabelOn" ${c.label.enabled?'checked':''}><i></i></label></div>
+      <div id="edLabelFields">
+        <div class="muted" style="margin-top:10px">自動讀取：${timeAuto}</div>
+        <label class="field"><span>拍攝時間（可修改；也影響排序）</span><input type="datetime-local" id="edDateTime" value="${dtVal}"></label>
+        <label class="field"><span>時間文字</span>
+          <select id="edTimeMode"><option value="auto" ${c.label.timeMode==='auto'?'selected':''}>依樣式格式自動產生</option><option value="manual" ${c.label.timeMode==='manual'?'selected':''}>手動輸入文字</option></select></label>
+        <label class="field ${c.label.timeMode==='manual'?'':'hidden'}" id="edTimeTextField"><span>手動時間文字</span><input type="text" id="edTimeText" value="${esc(c.label.timeText)}" placeholder="例如 Day 2 · 10:32 AM"></label>
+        <div class="muted">GPS：${gpsStr}</div>
+        <label class="field"><span>地點文字</span><input type="text" id="edPlace" value="${esc(c.label.place)}" placeholder="例如 九份老街" autocomplete="off"></label>
+        <div class="row wrap" style="gap:8px">
+          <button class="btn sm" id="edGeo" ${c.gps?'':'disabled'}>🌐 用座標查地名（需連網）</button>
+          ${c.gps?`<a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${c.gps.lat},${c.gps.lon}" target="_blank" rel="noopener">🗺 在地圖開啟</a>`:''}
+          <button class="btn sm ghost" id="edApplyPlaceAll">套用地點到全部</button>
+        </div>
+        <div class="chips" id="edGeoChips" style="margin-top:8px"></div>
+        <div class="small" style="margin-top:6px">查地名會把「座標」送到 OpenStreetMap Nominatim 服務（不會上傳照片／影片）。</div>
+      </div>
+    </div>
+    <div class="row" style="gap:10px"><button class="btn danger grow" id="edDelete">🗑 刪除此素材</button></div>
+  `);
+  const pv=$('#pv'); const cv=$('#edPreview'); const ctx=cv.getContext('2d'); const W=cv.width,H=cv.height;
+  let previewSrc=null, raf=null, playing=false;
+  const draw=()=>{ const lines=c.label.enabled?labelLines(c):null; if (c.kind==='image' && c.img) renderFrameTo(ctx,W,H,c.img,c.w,c.h,state.output.fit,lines,'clip:'+c.id); else if (previewSrc) renderFrameTo(ctx,W,H,pv,pv.videoWidth||c.w,pv.videoHeight||c.h,state.output.fit,lines,null); else { ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); } };
+  const seekTo=async (t)=>{ if (!isVideo) return; try{ pv.currentTime=t; await waitEvent(pv,'seeked',4000); }catch(e){} previewSrc=true; draw(); };
+  const updTrim=()=>{ $('#edStartTxt').textContent=c.start.toFixed(2)+'s'; $('#edEndTxt').textContent=c.end.toFixed(2)+'s'; $('#edLenTxt').textContent='片段長度 '+fmtDur(c.end-c.start); const sel=$('#edSel'); sel.style.left=(c.start/c.duration*100)+'%'; sel.style.width=((c.end-c.start)/c.duration*100)+'%'; $('#edStart').value=c.start; $('#edEnd').value=c.end; updateSummary(); };
+  if (isVideo){
+    pv.src=c.url; pv.load(); waitEvent(pv,'loadedmetadata',15000).then(()=>seekTo(c.start)).catch(()=>draw());
+    $('#edStart').addEventListener('input', (e)=>{ c.start=Math.min(+e.target.value, c.end-0.2); updTrim(); seekTo(c.start); });
+    $('#edEnd').addEventListener('input', (e)=>{ c.end=Math.max(+e.target.value, c.start+0.2); updTrim(); seekTo(c.end); });
+    $$('[data-nudge]').forEach(b=>b.addEventListener('click', ()=>{ const [k,v]=b.dataset.nudge.split(':'); if (k==='start') c.start=Math.max(0, Math.min(c.start+ +v, c.end-0.2)); else c.end=Math.min(c.duration, Math.max(c.end+ +v, c.start+0.2)); updTrim(); seekTo(k==='start'?c.start:c.end); }));
+    $('#edPlay').addEventListener('click', async ()=>{
+      if (playing){ pv.pause(); playing=false; $('#edPlay').textContent='▶ 試聽這段'; return; }
+      pv.muted=false; try{ pv.currentTime=c.start; await pv.play(); }catch(e){ toast('無法播放：'+e.message); return; }
+      playing=true; $('#edPlay').textContent='⏸ 停止';
+      const loop=()=>{ if (!playing) return; previewSrc=true; draw(); $('#edPos').style.left=(pv.currentTime/c.duration*100)+'%'; if (pv.currentTime>=c.end || pv.ended){ pv.pause(); playing=false; $('#edPlay').textContent='▶ 試聽這段'; seekTo(c.start); return; } raf=requestAnimationFrame(loop); }; loop();
+    });
+    updTrim();
+  } else {
+    draw();
+    $('#edPhotoDur').addEventListener('input', (e)=>{ c.duration=+e.target.value; c.end=c.duration; $('#edPhotoDurTxt').textContent=c.duration+' 秒'; updateSummary(); });
+  }
+  $('#edLabelOn').addEventListener('change', (e)=>{ c.label.enabled=e.target.checked; draw(); updateSummary(); });
+  $('#edDateTime').addEventListener('change', (e)=>{ const m=/(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(e.target.value); if (m){ c.time={y:+m[1],mo:+m[2],d:+m[3],h:+m[4],mi:+m[5],s:0,tz:null}; c.timeSource='手動輸入'; } else { c.time=null; } draw(); });
+  $('#edTimeMode').addEventListener('change', (e)=>{ c.label.timeMode=e.target.value; $('#edTimeTextField').classList.toggle('hidden', c.label.timeMode!=='manual'); draw(); });
+  $('#edTimeText').addEventListener('input', (e)=>{ c.label.timeText=e.target.value; draw(); });
+  $('#edPlace').addEventListener('input', (e)=>{ c.label.place=e.target.value; draw(); });
+  $('#edApplyPlaceAll').addEventListener('click', ()=>{ for (const o of state.clips) o.label.place=c.label.place; toast('已套用地點到全部素材'); });
+  $('#edGeo').addEventListener('click', ()=>reverseGeocode(c, (names)=>{ const box=$('#edGeoChips'); box.innerHTML=names.map(n=>`<button class="chip">${esc(n)}</button>`).join(''); $$('.chip',box).forEach(ch=>ch.addEventListener('click', ()=>{ c.label.place=ch.textContent; $('#edPlace').value=c.label.place; draw(); })); }));
+  $('#edDelete').addEventListener('click', ()=>{ closeSheet(); const i=state.clips.findIndex(x=>x.id===id); if (i>=0){ state.clips.splice(i,1); renderClips(); renderStylePreview(); } });
+  $('#edDone').addEventListener('click', closeSheet);
+  editorCleanup=()=>{ playing=false; if (raf) cancelAnimationFrame(raf); try{ pv.pause(); pv.removeAttribute('src'); pv.load(); }catch(e){} pv.muted=true; renderClips(); renderStylePreview(); };
+}
+async function reverseGeocode(clip, cb){
+  if (!clip.gps) return;
+  const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${clip.gps.lat}&lon=${clip.gps.lon}&zoom=17&accept-language=zh-TW,zh,en`;
+  toast('查詢地名中…');
+  try{
+    const r=await fetch(url, {headers:{'Accept':'application/json'}}); if (!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json(); const a=j.address||{}; const names=[];
+    const push=(v)=>{ if (v && !names.includes(v)) names.push(v); };
+    push(j.name); push(a.tourism||a.amenity||a.leisure||a.historic||a.natural||a.building||a.shop);
+    push(a.neighbourhood||a.quarter||a.suburb||a.village||a.hamlet||a.town); push(a.city_district||a.district||a.county); push(a.city||a.state||a.province); push(a.country);
+    const city=a.city||a.town||a.county||a.state; const spot=j.name||a.tourism||a.amenity||a.suburb||a.village||a.town; if (spot&&city&&spot!==city) names.unshift(`${spot}, ${city}`);
+    if (!names.length) names.push(j.display_name||'');
+    cb(names.filter(Boolean).slice(0,7));
+  }catch(e){ toast(inArtifact ? '此環境不允許連網查詢，請手動輸入地點' : '查詢失敗：'+e.message, 3500); }
+}
+
+/* =========================================================
+   Style UI
+   ========================================================= */
+function initStyleUI(){
+  const st=state.style;
+  const tf=$('#stTimeFormat'); tf.innerHTML=TIME_PRESETS.map(p=>`<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+  const ff=$('#stFont'); ff.innerHTML=FONTS.map((f,i)=>`<option value="${i}" style="font-family:${esc(f.v)}">${esc(f.n)}</option>`).join('');
+  const pg=$('#posGrid'); pg.innerHTML=Array.from({length:9},(_,i)=>`<button data-pos="${i}" aria-label="位置 ${i}"></button>`).join('');
+  const fc=$('#filterChips'); fc.innerHTML=FILM_PRESETS.map(p=>`<button class="chip" data-f="${p.id}">${esc(p.n)}</button>`).join('');
+  fc.addEventListener('click',(e)=>{ const b=e.target.closest('[data-f]'); if (!b) return; st.filter.preset=b.dataset.f; sync(); });
+  const bindF=(sel,key)=>{ $(sel).addEventListener('input',(e)=>{ st.filter[key]=+e.target.value; sync(); }); }; bindF('#flStrength','strength'); bindF('#flGrain','grain'); bindF('#flVig','vig');
+  const sync=()=>{
+    tf.value=st.timeFormat; $('#customPatternField').classList.toggle('hidden', st.timeFormat!=='custom'); $('#stCustomPattern').value=st.customPattern;
+    $('#timeExample').textContent=formatTime(SAMPLE_TIME, st.timeFormat==='custom'?st.customPattern:st.timeFormat);
+    $('#stLayout').value=st.layout; $('#stPin').checked=st.pin; $('#stDefaultOn').checked=st.defaultOn; ff.value=st.font; $('#stWeight').value=st.weight;
+    $('#stSize').value=st.size; $('#stSizeVal').textContent=st.size; $('#stColor').value=st.color; $('#stShadow').checked=st.shadow; $('#stBg').value=st.bg; $('#stBgAlpha').value=st.bgAlpha; $('#stBgAlphaVal').textContent=st.bgAlpha+'%';
+    $('#stRadius').value=st.radius; $('#stRadiusVal').textContent=st.radius; $('#stMx').value=st.mx; $('#stMxVal').textContent=st.mx+'%'; $('#stMy').value=st.my; $('#stMyVal').textContent=st.my+'%';
+    $$('#posGrid button').forEach(b=>b.classList.toggle('on', +b.dataset.pos===st.pos));
+    const fp=FILM_PRESETS.find(x=>x.id===st.filter.preset)||FILM_PRESETS[0]; $$('#filterChips .chip').forEach(b=>b.classList.toggle('on', b.dataset.f===fp.id));
+    $('#filterHint').textContent = grade.failed ? '此裝置無法啟用 WebGL，濾鏡不會套用' : fp.hint; $('#filterSliders').classList.toggle('hidden', !fp.p);
+    $('#flStrength').value=st.filter.strength; $('#flStrengthVal').textContent=st.filter.strength+'%'; $('#flGrain').value=st.filter.grain; $('#flGrainVal').textContent=st.filter.grain+'%'; $('#flVig').value=st.filter.vig; $('#flVigVal').textContent=st.filter.vig+'%';
+    renderStylePreview(); persist();
+  };
+  const bind=(sel, key, ev='input', conv=(v)=>v)=>{ $(sel).addEventListener(ev, (e)=>{ st[key]=conv(e.target.type==='checkbox'?e.target.checked:e.target.value); sync(); }); };
+  bind('#stTimeFormat','timeFormat','change'); bind('#stCustomPattern','customPattern'); bind('#stLayout','layout','change'); bind('#stPin','pin','change'); bind('#stDefaultOn','defaultOn','change');
+  bind('#stFont','font','change',Number); bind('#stWeight','weight','change'); bind('#stSize','size','input',Number); bind('#stColor','color'); bind('#stShadow','shadow','change'); bind('#stBg','bg'); bind('#stBgAlpha','bgAlpha','input',Number); bind('#stRadius','radius','input',Number); bind('#stMx','mx','input',Number); bind('#stMy','my','input',Number);
+  pg.addEventListener('click',(e)=>{ const b=e.target.closest('button'); if (!b) return; st.pos=+b.dataset.pos; sync(); });
+  $('#btnResetStyle').addEventListener('click', ()=>{ Object.assign(st, DEFAULT_STYLE, {filter:{...DEFAULT_STYLE.filter}}); sync(); toast('已恢復預設樣式'); });
+  sync();
+}
+function initExportUI(){
+  const o=state.output;
+  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exSetBitrate').checked=o.setBitrate; $('#exBitrate').value=o.bitrate; $('#exFps').value=o.fps; $('#exTail').value=o.tail; persist(); renderStylePreview(); };
+  const bind=(sel,key)=>{ $(sel).addEventListener('change',(e)=>{ o[key]= e.target.type==='checkbox'?e.target.checked:e.target.value; sync(); }); };
+  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exSetBitrate','setBitrate'); bind('#exBitrate','bitrate'); bind('#exFps','fps'); bind('#exTail','tail');
+  sync();
+}
+
+/* =========================================================
+   Export engine (real-time canvas + MediaRecorder)
+   ========================================================= */
+const slots=[]; const MAX_SLOTS=6; // one <video> per clip (up to 6) so every clip can be pre-rolled and paused at its trim start before recording
+function getSlot(i){ while (slots.length<=i){ const v=document.createElement('video'); v.setAttribute('playsinline',''); v.playsInline=true; v.preload='auto'; v.className='vhid'; document.body.appendChild(v); slots.push(v); } return slots[i]; }
+getSlot(1);
+let actx=null, slotSources=null, slotGains=null, monitorGain=null, exportAbort=null, wakeLock=null;
+function unlockSlots(){ for (const v of slots){ try{ const p=v.play(); if (p&&p.catch) p.catch(()=>{}); v.pause(); }catch(e){} } }
+function pickRecorderOptions(){
+  if (!window.MediaRecorder) return null;
+  const cands=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime=cands.find(m=>{ try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } });
+  const opts={}; if (mime) opts.mimeType=mime; if (state.output.setBitrate) opts.videoBitsPerSecond=+state.output.bitrate;
+  return opts;
+}
+async function startExport(){
+  if (state.exporting || !state.clips.length) return;
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ toast('此瀏覽器不支援 MediaRecorder / captureStream，無法輸出', 4000); return; }
+  // --- everything that needs the user gesture happens synchronously here ---
+  { const n=Math.min(MAX_SLOTS, state.clips.filter(c=>c.kind==='video').length); for (let i=0;i<n;i++) getSlot(i); }
+  unlockSlots();
+  if (!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } }
+  if (actx && actx.state==='suspended') actx.resume().catch(()=>{});
+  state.exporting=true; exportAbort=new AbortController(); const signal=exportAbort.signal;
+  $('#exProgressCard').classList.remove('hidden'); $('#exResultCard').classList.add('hidden'); $('#btnExport').disabled=true; $('#exStatus').textContent='準備中…'; $('#exBar').style.width='0%';
+  try{ if (navigator.wakeLock) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){ wakeLock=null; }
+  const onVis=()=>{ if (document.hidden && state.exporting){ exportLog.push(`ABORT: page hidden (App 被切到背景／鎖屏／來電／通知中心) at ${new Date().toISOString()}`); exportAbort.abort(); toast('畫面被切到背景，輸出已中止。輸出期間請勿鎖屏或切換 App', 5000); } }; document.addEventListener('visibilitychange', onVis);
+  try{
+    const blob=await runExport(signal);
+    if (signal.aborted) throw new Error('已取消');
+    state.result=blob; showResult(blob);
+  }catch(e){ console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast('輸出失敗：'+(e&&e.message||e), 5000); }
+  finally{
+    $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); }catch(e){}
+    document.removeEventListener('visibilitychange', onVis); state.exporting=false; $('#btnExport').disabled=false; $('#exProgressCard').classList.add('hidden');
+    for (const v of slots){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} v.dataset.clipId=''; }
+    try{ if (wakeLock) await wakeLock.release(); }catch(e){} wakeLock=null;
+  }
+}
+const exportLog=[];
+async function runExport(signal){
+  const W=state.output.res==='720'?720:1080, H=W*16/9; const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
+  const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
+  const ctxT=()=> actx ? actx.currentTime.toFixed(2)+'/'+actx.state : '-';
+  L(`settings ${W}x${H} fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% tail=${state.output.tail}s bitrate=${state.output.setBitrate?state.output.bitrate:'auto'} clips=${state.clips.length}`);
+  L(`env ios=${isIOS} safari=${isSafari} artifact=${inArtifact} standalone=${isStandalone} ua=${ua.slice(0,90)}`);
+  state.clips.forEach((c,i)=>L(`clip ${i+1}: ${c.kind} ${c.name} ${c.w}x${c.h} ${c.kind==='video'?`src=${c.duration.toFixed(2)}s trim=${c.start.toFixed(2)}-${c.end.toFixed(2)}`:`dur=${c.duration}s`} time=${c.time?timeStr(c)+' ('+(c.timeSource||'')+')':'none'} label=${c.label.enabled?'on':'off'} place="${c.label.place||''}"`));
+  const useGL=gradeInit(); L('renderer '+(useGL?'webgl':'canvas2d'));
+  const c2d=$('#exCanvas'); let capCanvas, ctx=null;
+  if (useGL){ grade.canvas.width=W; grade.canvas.height=H; grade.canvas.className='preview'; c2d.classList.add('hidden'); if (grade.canvas.parentNode!==c2d.parentNode) c2d.parentNode.insertBefore(grade.canvas, c2d); grade.canvas.classList.remove('hidden'); capCanvas=grade.canvas; grade.mediaKey=''; grade.label.key=''; }
+  else { c2d.classList.remove('hidden'); if (grade.canvas) grade.canvas.classList.add('hidden'); c2d.width=W; c2d.height=H; ctx=c2d.getContext('2d'); ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); capCanvas=c2d; }
+  let frameNo=0, fpsCount=0, fpsT=performance.now(), lastDraw=-1e9; const frameMs=1000/fps;
+  // Pace drawing to the target fps: feeding the encoder at display rate (60) makes it fall behind and iOS then drops the backlog at stop().
+  const due=()=>{ const now=performance.now(); if (now-lastDraw < frameMs-1.5) return false; lastDraw = now; return true; };
+  const frame=(src,sw,sh,lines,key)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key); else { drawMedia(ctx,W,H,src,sw,sh,fit); if (lines) drawLabel(ctx,W,H,lines,st); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++; };
+  const fpsReport=(tag)=>{ const dt=(performance.now()-fpsT)/1000; L(`${tag}: ${fpsCount} frames in ${dt.toFixed(2)}s = ${(fpsCount/Math.max(dt,0.01)).toFixed(1)} fps`); fpsCount=0; fpsT=performance.now(); };
+  const stream=capCanvas.captureStream(fps);
+  // ---- audio graph ----
+  let dest=null;
+  if (actx){
+    dest=actx.createMediaStreamDestination();
+    if (!monitorGain){ monitorGain=actx.createGain(); monitorGain.connect(actx.destination); }
+    monitorGain.gain.value = state.output.monitor ? 1 : 0;
+    const at=dest.stream.getAudioTracks()[0]; if (at) stream.addTrack(at);
+    actx.onstatechange=()=>{ L(`audio state -> ${actx.state} ctx=${actx.currentTime.toFixed(2)}`); if (actx.state==='interrupted' || actx.state==='suspended') actx.resume().then(()=>L('audio resume() ok')).catch(e=>L('audio resume() failed: '+(e&&e.message||e))); };
+    L(`audio context state=${actx.state} rate=${actx.sampleRate} ctx=${actx.currentTime.toFixed(2)} track=${!!at}`);
+  } else { L('no AudioContext: export will be silent'); }
+  // "element" mode (default; the only one that works with iPhone .mov): each video element's audio flows through a per-slot gain into the recorder.
+  // "decode" mode: elements stay muted; the clip's audio is a pre-decoded buffer scheduled on the AudioContext clock (fails on iOS for .mov -> falls back to element).
+  const ensureElementAudio=()=>{ if (!actx) return false;
+    for (const v of slots){ if (!v._gain){ v._gain=actx.createGain(); v._gain.gain.value=0; try{ v._src=actx.createMediaElementSource(v); v._src.connect(v._gain); }catch(e){ L('createMediaElementSource failed: '+e.message); } }
+      try{ v._gain.disconnect(); }catch(e){} v._gain.connect(dest); v._gain.connect(monitorGain); } return true; };
+  const gainOf=(v)=> v._gain || null;
+  const setGain=(v,val)=>{ const g=gainOf(v); if (g) g.gain.value=val; };
+  // iPhone's .mov cannot be decoded by decodeAudioData, and even trying loads the whole file during playback: never attempt it on iOS.
+  const useDecode = state.output.audio==='decode' && !!actx;
+  // All video elements are routed through the graph at gain 0 and left unmuted in both modes: a muted element does not hold the iOS audio session, and losing it interrupts the AudioContext.
+  if (actx){ ensureElementAudio(); for (const v of slots){ setGain(v,0); v.muted=false; } }
+  let keepAlive=null; if (actx){ try{ const kb=actx.createBuffer(1, actx.sampleRate, actx.sampleRate); keepAlive=actx.createBufferSource(); keepAlive.buffer=kb; keepAlive.loop=true; keepAlive.connect(dest); keepAlive.connect(actx.destination); keepAlive.start(); }catch(e){ keepAlive=null; } }
+  // ---- recorder ----
+  const opts=pickRecorderOptions(); let rec;
+  try{ rec=new MediaRecorder(stream, opts); }catch(e){ L('MediaRecorder(opts) failed: '+e.message); rec=new MediaRecorder(stream); }
+  L(`recorder mime=${rec.mimeType||'(default)'} opts=${JSON.stringify(opts)} tracks=${stream.getTracks().map(t=>t.kind).join(',')}`);
+  const chunks=[]; rec.ondataavailable=(e)=>{ if (e.data && e.data.size) chunks.push(e.data); };
+  const stopped=new Promise((res)=>{ rec.onstop=res; rec.onerror=(e)=>{ L('recorder error: '+(e.error&&e.error.message||e.name||e)); res(); }; });
+  // ---- clip helpers ----
+  const videoClips=state.clips.filter(c=>c.kind==='video'); const vOrd=new Map(videoClips.map((c,k)=>[c.id,k])); const slotOf=(clip)=>{ const o=vOrd.get(clip.id); return o<MAX_SLOTS ? getSlot(o) : getSlot(o%2); };
+  const decoded=new Map();
+  const decodeFor=async (clip)=>{ if (decoded.has(clip.id)) return decoded.get(clip.id); const t1=performance.now();
+    const p=(async()=>{ let ab, how='remux'; try{ ab=await extractAudioMp4(clip.file); }catch(e){ L(`remux ${clip.name} failed (${e.message}), trying whole file`); ab=await clip.file.arrayBuffer(); how='file'; }
+      const buf=await actx.decodeAudioData(ab); L(`decode ${clip.name} (${how}, ${(ab.byteLength/1e6).toFixed(1)}MB): ${buf.duration.toFixed(2)}s ${buf.numberOfChannels}ch in ${Math.round(performance.now()-t1)}ms`); return buf; })().catch(e=>{ L(`decode ${clip.name} FAILED (${e&&e.message||e}) -> element audio`); return null; });
+    decoded.set(clip.id,p); return p; };
+  const loadSlot=async (v, clip)=>{ if (v.dataset.clipId!==clip.id){ v.dataset.clipId=clip.id; v.src=clip.url; v.load(); await waitEvent(v,'loadedmetadata',20000); } };
+  const seekSlot=async (v, t)=>{ if (Math.abs(v.currentTime-t)>0.04){ v.currentTime=t; await waitEvent(v,'seeked',15000); } };
+  // Pre-roll: iOS takes ~0.5-0.7 s after play() before a seeked video really starts moving (audio included). So shortly before a clip is due,
+  // start it silently (gain 0) a little before its trim start, wait until it is really moving and has reached the trim start, then pause.
+  // Resuming a primed element is near-instant, so the clip (and its audio) begins right at the cut.
+  const PRE=1.2; const prerolled=new Map();
+  const preroll=(clip)=>{ if (prerolled.has(clip.id)) return prerolled.get(clip.id); const p=(async()=>{
+      const v=slotOf(clip); const t1=performance.now(); await loadSlot(v, clip); const from=Math.max(0, clip.start-0.6); await seekSlot(v, from);
+      setGain(v,0); let buf=null; if (useDecode){ buf=await decodeFor(clip); }
+      try{ await v.play(); }catch(e){ L(`preroll ${clip.name}: play() rejected ${e.name} ${e.message}`); return; }
+      const t2=performance.now(); while (performance.now()-t2<3000 && !(v.currentTime-from>0.05 && v.currentTime>=clip.start-0.01) && !signal.aborted) await nextFrame();
+      v.pause(); L(`preroll ${clip.name}: load+seek ${Math.round(t2-t1)}ms, moving after ${Math.round(performance.now()-t2)}ms, paused at ${v.currentTime.toFixed(2)} (trim start ${clip.start.toFixed(2)})`);
+    })().catch(e=>L(`preroll ${clip.name} failed: ${e.message}`)); prerolled.set(clip.id,p); return p; };
+  const nextVideoAfter=(i)=>state.clips.slice(i+1).find(c=>c.kind==='video');
+  // ---- pre-roll every video that has its own slot (one decoder active at a time, each ends paused at its trim start) ----
+  for (let k=0;k<videoClips.length && k<MAX_SLOTS;k++){ if (signal.aborted) throw new Error('已取消'); $('#exStatus').textContent=`預熱影片 ${k+1}/${Math.min(videoClips.length,MAX_SLOTS)}…`; await preroll(videoClips[k]); }
+  // ---- first frame before recording ----
+  try{
+    const first=state.clips[0];
+    if (first.kind==='video'){ await preroll(first); const v=slotOf(first); lastDraw=-1e9; frame(v,v.videoWidth||first.w,v.videoHeight||first.h,first.label.enabled?labelLines(first):null,null); }
+    else { if (!first.img) await loadClipInfo(first); frame(first.img,first.w,first.h,first.label.enabled?labelLines(first):null,'clip:'+first.id); }
+  }catch(e){ L('first frame failed: '+e.message); }
+  if (signal.aborted) throw new Error('已取消');
+  rec.start(); L(`recorder started ctx=${ctxT()}`);
+  await nextFrame(); await nextFrame(); fpsCount=0; fpsT=performance.now();
+  const total=totalLen(); let elapsedBase=0;
+  const setProgress=(clipElapsed, label)=>{ const done=elapsedBase+clipElapsed; $('#exBar').style.width=Math.min(100, done/total*100).toFixed(1)+'%'; $('#exStatus').textContent=`${label} · ${fmtDur(done)} / ${fmtDur(total)}`; };
+  let lastArgs=null;
+  for (let i=0;i<state.clips.length;i++){
+    if (signal.aborted) break;
+    const clip=state.clips[i]; const label=`${i+1}/${state.clips.length} ${clip.kind==='image'?'照片':'影片'}`; const nv=nextVideoAfter(i);
+    if (clip.kind==='image'){
+      if (!clip.img){ await loadClipInfo(clip); }
+      const lines=clip.label.enabled?labelLines(clip):null; const key='clip:'+clip.id; const start=performance.now(); const durMs=clip.duration*1000;
+      while (performance.now()-start < durMs){ if (signal.aborted) break; frame(clip.img,clip.w,clip.h,lines,key); const el=(performance.now()-start)/1000; setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
+      lastArgs=[clip.img,clip.w,clip.h,lines,key]; elapsedBase+=clip.duration; fpsReport(`clip ${i+1} photo`);
+    } else {
+      const v=slotOf(clip);
+      if (prerolled.has(clip.id)) await prerolled.get(clip.id); else { const t1=performance.now(); await loadSlot(v, clip); await seekSlot(v, clip.start); L(`clip ${i+1} prepared without preroll (${Math.round(performance.now()-t1)}ms)`); }
+      if (signal.aborted) break;
+      // Prepare (load + seek, no playback) the next video while this one plays. Playing two 4K videos at once starves the first decoder, so no pre-roll here.
+      if (nv && !prerolled.has(nv.id) && slotOf(nv)!==v){ const nvv=slotOf(nv); loadSlot(nvv, nv).then(()=>seekSlot(nvv, nv.start)).catch(e=>L(`prepare ${nv.name} failed: ${e.message}`)); }
+      let buf=null; if (useDecode) buf=await decodeFor(clip);
+      v.muted=false; setGain(v, buf?0:1);
+      const tplay=performance.now(); const c0=v.currentTime;
+      try{ await v.play(); }catch(e){ L(`play() rejected: ${e.name} ${e.message}`); throw new Error('影片無法自動播放（'+e.name+'）。請回報這個錯誤。'); }
+      // The decoded audio is started the moment the video is seen moving (not when play() resolves), offset to the exact video position: frame-accurate sync.
+      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(dest); src.connect(monitorGain); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
+      // iOS advances currentTime ~0.2-0.3 s before it actually presents new frames after play(); requestVideoFrameCallback reports the first frame really shown.
+      let moved=false, rvfcId=null; const onMoved=(mt,how)=>{ if (moved) return; moved=true; L(`clip ${i+1} moving after ${Math.round(performance.now()-tplay)}ms (${how}${mt!=null?' mediaTime='+mt.toFixed(3):''})`); startAudio(mt,how); };
+      if (typeof v.requestVideoFrameCallback==='function'){ const onF=(now,md)=>{ if (moved || signal.aborted) return; if (md.mediaTime > c0+0.005) onMoved(md.mediaTime,'rvfc'); else rvfcId=v.requestVideoFrameCallback(onF); }; rvfcId=v.requestVideoFrameCallback(onF); }
+      L(`clip ${i+1} play() resolved in ${Math.round(performance.now()-tplay)}ms at ${c0.toFixed(2)} audio=${buf?'buffer':'element'} muted=${v.muted} ctx=${ctxT()}`);
+      const lines=clip.label.enabled?labelLines(clip):null; const hardStop=performance.now()+(clip.end-c0)*1000+2500; let reason='end'; const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
+      while (!signal.aborted){
+        frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null);
+        if (!moved && ((v.currentTime-c0>0.02 && performance.now()-tplay>fallbackMs) || performance.now()-tplay>1500)) onMoved(null,'currentTime');
+        setProgress(Math.max(0, v.currentTime-clip.start), label);
+        if (v.currentTime>=clip.end-0.03){ reason='reached end'; break; } if (v.ended){ reason='ended event'; break; } if (performance.now()>hardStop){ reason='hard stop (video stalled?)'; break; }
+        await nextFrame();
+      }
+      setGain(v,0); v.pause(); if (src){ try{ src.stop(); }catch(e){} } if (rvfcId!=null && v.cancelVideoFrameCallback){ try{ v.cancelVideoFrameCallback(rvfcId); }catch(e){} }
+      L(`clip ${i+1} done: ${reason} currentTime=${v.currentTime.toFixed(2)} ctx=${ctxT()}`);
+      lastArgs=[v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null]; elapsedBase+=clip.end-clip.start; fpsReport(`clip ${i+1} video`);
+    }
+  }
+  // Hold the last frame: iOS MediaRecorder drops the final ~1-2 s of video frames (encoder not flushed), so pad the tail.
+  const tail=+state.output.tail||0;
+  if (tail>0 && lastArgs && !signal.aborted){ const tEnd=performance.now()+tail*1000; $('#exStatus').textContent='結尾停留…'; while (performance.now()<tEnd && !signal.aborted){ frame(...lastArgs); await nextFrame(); } fpsReport('tail'); }
+  // Drain: stop feeding frames and give the encoder/muxer time to catch up, otherwise iOS discards whatever is still queued at stop().
+  // Drain: keep feeding the (static) last frame so the encoder finalizes everything before it; whatever iOS drops at stop() falls inside this padding.
+  if (!signal.aborted){ $('#exStatus').textContent='寫入中…'; const tD=performance.now(); let n=0; while (performance.now()-tD<2200 && !signal.aborted){ if (lastArgs) frame(...lastArgs); n++; await nextFrame(); } L(`drain 2.2s done (${n} frames fed)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
+  if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear();
+  const type=rec.mimeType || (opts&&opts.mimeType) || 'video/mp4';
+  if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} }
+  const blob=new Blob(chunks, {type: type.split(';')[0]}); L(`done: ${chunks.length} chunks, ${blob.size} bytes, ${blob.type} ctx=${ctxT()}`); if (actx) actx.onstatechange=null;
+  return blob;
+}
+$('#btnExport').addEventListener('click', startExport);
+$('#btnCancelExport').addEventListener('click', ()=>{ if (exportAbort) exportAbort.abort(); });
+try{ const last=localStorage.getItem('travelreels.lastlog'); if (last && !exportLog.length){ exportLog.push(...last.split('\n')); $('#exLog').textContent=last; $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='上次輸出紀錄（已保存，可隨時複製）'; } }catch(e){}
+$('#btnCopyLog').addEventListener('click', async ()=>{ const text=exportLog.join('\n'); try{ await navigator.clipboard.writeText(text); toast('已複製輸出紀錄'); }catch(e){ const ta=$('#reportText'); ta.value=text; ta.classList.remove('hidden'); toast('無法自動複製，請到「檢測」頁底部的文字框長按複製', 4000); } });
+function showResult(blob){
+  const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
+  $('#exResultInfo').textContent=`${fmtBytes(blob.size)} · ${blob.type||'video'}`;
+  $('#exResultCard').classList.remove('hidden');
+  const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
+  const dl=$('#btnDownload'); dl.href=v.src; dl.download=name; dl.classList.toggle('hidden', inArtifact);
+  $('#saveHint').textContent = inArtifact ? '在 Claude App 內會跳出系統分享面板，選「儲存影片」即可存入相簿；在瀏覽器中則會下載到「檔案」。' : (navigator.canShare ? '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。' : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。');
+  $('#exResultCard').scrollIntoView({behavior:'smooth'});
+}
+$('#btnSave').addEventListener('click', async ()=>{
+  const blob=state.result; if (!blob) return;
+  const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
+  if (inArtifact){
+    try{ const d=await window.claude.use('downloads'); if (!d){ toast('此檢視無法儲存檔案，請改在瀏覽器開啟', 4000); return; }
+      await d.save({filename:name, data:blob}); toast('已交給系統儲存／分享'); }
+    catch(e){ const code=e&&e.code; toast(code==='declined'?'已取消':code==='rate_limited'?'請稍後再試':'儲存失敗：'+(e&&e.message||code||e), 4000); }
+    return;
+  }
+  const file=new File([blob], name, {type:blob.type});
+  if (navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); toast('已開啟分享面板'); return; }catch(e){ if (e.name==='AbortError') return; } }
+  const a=$('#btnDownload'); a.click();
+});
+
+/* =========================================================
+   Check tab
+   ========================================================= */
+const checkReport=[];
+function renderEnvChecks(){
+  const mr=!!window.MediaRecorder; const sup=(m)=>{ try{ return mr&&MediaRecorder.isTypeSupported(m); }catch(e){ return false; } };
+  const items=[
+    ['執行環境', inArtifact?'Claude Artifact 沙箱（可測試；儲存會走 Claude 的下載／分享）':isStandalone?'已加到主畫面（獨立 App 模式）':'瀏覽器分頁', true],
+    ['裝置', (isIOS?'iOS':'非 iOS')+(isSafari?' Safari':'')+' · '+ua.replace(/^Mozilla\/5\.0\s*/,'').slice(0,90), true],
+    ['MediaRecorder', mr?'支援':'不支援（無法輸出）', mr],
+    ['MP4 (H.264/AAC) 錄製', sup('video/mp4')?'支援':'不支援', sup('video/mp4')],
+    ['WebM 錄製', sup('video/webm')?'支援':'不支援', sup('video/webm')||sup('video/mp4')],
+    ['canvas.captureStream', !!HTMLCanvasElement.prototype.captureStream?'支援':'不支援', !!HTMLCanvasElement.prototype.captureStream],
+    ['Web Audio', !!(window.AudioContext||window.webkitAudioContext)?'支援':'不支援', !!(window.AudioContext||window.webkitAudioContext)],
+    ['分享檔案到相簿 (Web Share)', inArtifact?'沙箱內不可用 → 改用 Claude 下載':(navigator.canShare?'支援':'不支援 → 改用下載'), inArtifact||!!navigator.canShare],
+    ['螢幕保持喚醒 (Wake Lock)', navigator.wakeLock?'支援':'不支援（輸出時請勿讓螢幕關閉）', !!navigator.wakeLock],
+    ['createImageBitmap / decode', !!window.createImageBitmap?'支援':'不支援', true],
+    ['WebGL（濾鏡）', gradeInit()?'支援':'不支援（濾鏡不會套用）', gradeInit()],
+    ['EXIF 方向自動套用', orientHonoredSync===null?'偵測中…':(orientHonoredSync?'是（照片方向交給瀏覽器）':'否（App 會依 EXIF 自行旋轉）'), true],
+  ];
+  $('#envChecks').innerHTML=items.map(([k,v,ok])=>`<div class="check-item"><span class="st">${ok?'✅':'⚠️'}</span><div><b>${esc(k)}</b><div class="muted">${esc(v)}</div></div></div>`).join('');
+  checkReport.length=0; checkReport.push('=== 環境 ===', ...items.map(([k,v])=>`${k}: ${v}`));
+}
+$('#btnCheckPick').addEventListener('click', ()=>{ const inp=$('#checkPick'); const acc=$('#checkAccept').value; if (acc) inp.setAttribute('accept',acc); else inp.removeAttribute('accept'); inp.value=''; inp.click(); });
+$('#checkPick').addEventListener('change', async (e)=>{
+  const files=Array.from(e.target.files||[]); if (!files.length) return;
+  const box=$('#checkResults'); toast(`檢測 ${files.length} 個檔案…`);
+  for (const f of files){
+    const t0=performance.now(); const m=await extractMetadata(f); const ms=Math.round(performance.now()-t0);
+    let dims=''; try{ if ((f.type.startsWith('video')||m.kind==='mp4')){ const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.preload='metadata'; v.src=URL.createObjectURL(f); await waitEvent(v,'loadedmetadata',15000); dims=`${v.videoWidth}×${v.videoHeight}, ${v.duration.toFixed(1)}s`; URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); } else { const img=new Image(); img.src=URL.createObjectURL(f); await img.decode(); dims=`${img.naturalWidth}×${img.naturalHeight}`; URL.revokeObjectURL(img.src); } }catch(err){ dims='(無法解碼: '+err.message+')'; }
+    const codecs=(m.raw.tracks||[]).map(t=>`${t.handler||'?'}:${t.codec||'?'}`).join(' ');
+    const rows=[
+      ['檔名', f.name], ['MIME', f.type||'(空)'], ['大小', fmtBytes(f.size)], ['內容格式', m.raw.sniff||'?'], ['尺寸／長度', dims],
+      ['lastModified', m.raw.lastModified||'-'],
+      ['拍攝時間', m.time ? `${timeStr({time:m.time})}${m.time.tz!=null?` (UTC${m.time.tz>=0?'+':''}${m.time.tz/60})`:''} ← ${m.timeSource}` : '❌ 讀不到'],
+      ['GPS', m.gps ? `${m.gps.lat.toFixed(5)}, ${m.gps.lon.toFixed(5)} ← ${m.gpsSource}` : '❌ 讀不到'],
+      ['EXIF 區段', m.raw.exifFound===undefined?'-':(m.raw.exifFound?'有':'無')],
+      ['EXIF 方向', m.raw.exif&&m.raw.exif.Orientation ? `${m.raw.exif.Orientation}（瀏覽器${(await exifOrientationHonored)?'已自動套用':'未套用 → App 自行旋轉'}）` : '-'],
+      ['編碼', codecs||'-'], ['解析耗時', ms+' ms'],
+    ];
+    const ok = !!m.time && !!m.gps;
+    const raw=JSON.stringify(m.raw, (k,v)=>typeof v==='number'&&!Number.isInteger(v)?+v.toFixed(5):v, 1);
+    box.insertAdjacentHTML('afterbegin', `<details ${ok?'':'open'}><summary>${ok?'✅':'⚠️'} ${esc(f.name)} <span class="muted">· ${m.time?'時間✓':'時間✗'} ${m.gps?'GPS✓':'GPS✗'}</span></summary><div class="kv">${rows.map(([k,v])=>`<b>${esc(k)}</b><span>${esc(v)}</span>`).join('')}</div><pre>${esc(raw)}</pre></details>`);
+    checkReport.push(`\n=== ${f.name} ===`, ...rows.map(([k,v])=>`${k}: ${v}`), 'raw: '+JSON.stringify(m.raw));
+  }
+  toast('檢測完成');
+});
+$('#btnCopyReport').addEventListener('click', async ()=>{
+  const text=checkReport.join('\n')+`\n\n(accept="${$('#checkAccept').value}", ${new Date().toISOString()})`;
+  const ta=$('#reportText'); ta.value=text;
+  try{ await navigator.clipboard.writeText(text); toast('已複製檢測報告'); }
+  catch(e){ ta.classList.remove('hidden'); ta.focus(); ta.select(); toast('無法自動複製，請長按文字框全選複製', 4000); }
+});
+$('#btnClearReport').addEventListener('click', ()=>{ $('#checkResults').innerHTML=''; $('#reportText').classList.add('hidden'); renderEnvChecks(); });
+
+/* =========================================================
+   Tabs & init
+   ========================================================= */
+$$('.tabbar button').forEach(b=>b.addEventListener('click', ()=>{ $$('.tabbar button').forEach(x=>x.classList.toggle('active', x===b)); $$('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+b.dataset.tab)); if (b.dataset.tab==='style') renderStylePreview(); window.scrollTo(0,0); }));
+$('#envBadge').textContent = inArtifact ? '沙箱測試版' : isStandalone ? 'App 模式' : '本機處理';
+let orientHonoredSync=null; exifOrientationHonored.then(v=>{ orientHonoredSync=v; renderEnvChecks(); });
+initStyleUI(); initExportUI(); renderClips(); renderEnvChecks();
+if (!inArtifact && 'serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+</script>
+</body>
+</html>
