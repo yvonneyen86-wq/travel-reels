@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.15">
+<meta name="app-version" content="2.16">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -174,6 +174,7 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
   <div class="ft">
     <button class="btn primary xl" id="homeStart">＋ 製作旅遊短片</button>
     <button class="btn big hidden" id="homeResume" style="margin-top:10px;border-radius:999px"></button>
+    <button class="btn big hidden" id="homeLastResult" style="margin-top:10px;border-radius:999px">💾 上次輸出的影片（尚未儲存？）</button>
     <span class="small">從相簿選照片與影片，一分鐘輸出 9:16 短片。所有處理都在手機本機完成。</span>
     <button class="install" id="homeInstall">📲 加入主畫面，當 App 用</button>
   </div>
@@ -334,11 +335,13 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
       <div class="row between" style="margin-top:8px"><span class="muted" id="exStatus">準備中…</span><button class="btn sm danger" id="btnCancelExport">取消</button></div>
     </div>
     <div class="card hidden result" id="exResultCard">
-      <div style="font-weight:600;margin-bottom:8px">✅ 輸出完成 <span class="muted" id="exResultInfo"></span></div>
+      <div style="font-weight:600;margin-bottom:8px"><span id="exResultTitle">✅ 輸出完成</span> <span class="muted" id="exResultInfo"></span></div>
+      <div class="note hidden" id="exRestoredNote" style="margin-bottom:8px;font-size:13px">這是上次輸出的影片，App 已替你保留在手機裡。若還沒存入相簿，現在就按「儲存」。</div>
       <video id="exResultVideo" controls playsinline preload="metadata"></video>
       <div class="row" style="gap:8px;margin-top:10px">
         <button class="btn primary grow" id="btnSave">💾 儲存 / 分享到相簿</button>
         <a class="btn grow hidden" id="btnDownload" download>⬇️ 下載檔案</a>
+        <button class="btn ghost" id="btnDeleteResult" title="刪除保留的影片">🗑</button>
       </div>
       <div class="small" id="saveHint" style="margin-top:8px"></div>
     </div>
@@ -1443,6 +1446,8 @@ async function startExport(preview){
   if (!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } }
   if (actx && actx.state==='suspended') actx.resume().catch(()=>{});
   state.exporting=true; exportAbort=new AbortController(); const signal=exportAbort.signal;
+  if (!preview){ try{ localStorage.setItem('travelreels.exportstate','running'); }catch(e){} }
+  const logBeat=setInterval(()=>{ if (!preview){ try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); }catch(e){} } }, 1500);
   if (preview){
     openSheet(`<div class="row between"><div style="font-weight:700">👁 預覽整支（${fmtDur(totalLen())}）</div><button class="btn sm" id="pvClose">關閉</button></div>
       <div class="preview-wrap" id="pvMount"><canvas class="preview" id="pvCanvas2d" width="540" height="960"></canvas></div>
@@ -1472,10 +1477,12 @@ async function startExport(preview){
         if (signal.aborted) throw new Error('已取消');
       } else if (br>0 && state.output.compress!==false) exportLog.push('        compress skipped: WebCodecs unavailable');
       state.result=out; showResult(out);
+      keepResult(out).then(()=>exportLog.push('        result kept in device storage ('+fmtBytes(out.size)+')'), (e)=>exportLog.push('        keep result FAILED: '+(e&&e.message||e)));
     }
   }catch(e){ console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast((preview?'預覽失敗：':'輸出失敗：')+(e&&e.message||e), 5000); }
   finally{
-    if (!preview){ $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); }catch(e){} }
+    clearInterval(logBeat);
+    if (!preview){ $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); localStorage.setItem('travelreels.exportstate','done'); }catch(e){} }
     document.removeEventListener('visibilitychange', onVis); state.exporting=false; $('#btnExport').disabled=false; $('#btnPreview').disabled=false; if (!preview) $('#exProgressCard').classList.add('hidden');
     if (preview && grade.canvas){ grade.canvas.classList.add('hidden'); }
     for (const v of slots){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} v.dataset.clipId=''; }
@@ -1705,8 +1712,19 @@ async function compressBlob(blob, bitrate, contentSeconds, onProgress, signal, L
   const buf=output.target.buffer; if (!buf || !buf.byteLength) throw new Error('壓縮結果為空');
   return new Blob([buf], {type:'video/mp4'});
 }
-function showResult(blob){
+function showResult(blob, restored){
   const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
+  $('#exResultTitle').textContent = restored ? '💾 上次輸出的影片' : '✅ 輸出完成';
+  $('#exRestoredNote').classList.toggle('hidden', !restored);
+  if (restored){
+    const at=restored.at ? new Date(restored.at) : null;
+    $('#exResultInfo').textContent=`${fmtBytes(blob.size)}${at?' · '+at.toLocaleString('zh-TW',{hour12:false}):''}`;
+    v.onloadedmetadata=()=>{ if (isFinite(v.duration) && v.duration>0) $('#exResultInfo').textContent+=' · '+fmtDur(v.duration); };
+    $('#exResultCard').classList.remove('hidden');
+    const ext=blob.type.includes('webm')?'webm':'mp4'; const dl=$('#btnDownload'); dl.href=v.src; dl.download=restored.name||`reel.${ext}`; dl.classList.toggle('hidden', inArtifact);
+    $('#saveHint').textContent = navigator.canShare ? '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。' : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。';
+    return;
+  }
   const want=+state.output.bitrate||0; const info=(secs)=>`${fmtBytes(blob.size)} · ${secs>0?'實際 '+(blob.size*8/secs/1e6).toFixed(1)+' Mbps':''}${want?'（設定 '+(want/1e6)+' Mbps）':'（瀏覽器預設）'} · ${fmtDur(secs)}`;
   const raw=state.rawResult; const rawNote = (raw && raw!==blob) ? ` · 錄製原檔 ${fmtBytes(raw.size)} → 已壓縮` : '';
   $('#exResultInfo').textContent=info(totalLen()+(+state.output.tail||0))+rawNote; v.onloadedmetadata=()=>{ if (isFinite(v.duration) && v.duration>0) $('#exResultInfo').textContent=info(v.duration)+rawNote; };
@@ -1792,7 +1810,29 @@ $('#btnClearReport').addEventListener('click', ()=>{ $('#checkResults').innerHTM
    ========================================================= */
 function goTab(name){ $$('.tabbar button').forEach(x=>x.classList.toggle('active', x.dataset.tab===name)); $$('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+name)); if (name==='style') renderStylePreview(); window.scrollTo(0,0); }
 $$('.tabbar button').forEach(b=>b.addEventListener('click', ()=>goTab(b.dataset.tab)));
-function setHome(on){ document.body.classList.toggle('home', !!on); const r=$('#homeResume'); if (r){ r.classList.toggle('hidden', !state.clips.length); r.textContent=`繼續編輯（${state.clips.length} 個素材）`; } }
+function setHome(on){ document.body.classList.toggle('home', !!on); const r=$('#homeResume'); if (r){ r.classList.toggle('hidden', !state.clips.length); r.textContent=`繼續編輯（${state.clips.length} 個素材）`; } const k=$('#homeLastResult'); if (k) k.classList.toggle('hidden', !state.keptResult); }
+// ---- keep the last export on the device (survives the App being restarted by iOS) ----
+const RDB={
+  open(){ return new Promise((res,rej)=>{ if (!window.indexedDB) return rej(new Error('no IndexedDB')); const r=indexedDB.open('travelreels',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error||new Error('idb open failed')); r.onblocked=()=>rej(new Error('idb blocked')); }); },
+  async run(mode, fn){ const db=await this.open(); try{ return await new Promise((res,rej)=>{ const t=db.transaction('kv',mode); const req=fn(t.objectStore('kv')); let out; if (req) req.onsuccess=()=>{ out=req.result; }; t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error||new Error('idb tx failed')); t.onabort=()=>rej(t.error||new Error('idb aborted')); }); } finally{ db.close(); } },
+  set(k,v){ return this.run('readwrite', st=>st.put(v,k)); }, get(k){ return this.run('readonly', st=>st.get(k)); }, del(k){ return this.run('readwrite', st=>st.delete(k)); }
+};
+async function keepResult(blob){
+  const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
+  await RDB.set('lastResult', {blob, at:Date.now(), name}); state.keptResult={at:Date.now(), name}; setHome(document.body.classList.contains('home'));
+}
+async function dropResult(){ try{ await RDB.del('lastResult'); }catch(e){} state.keptResult=null; setHome(document.body.classList.contains('home')); }
+$('#btnDeleteResult').addEventListener('click', async ()=>{ if (!confirm('刪除 App 保留的這支影片？（已存入相簿的不受影響）')) return; await dropResult(); $('#exResultCard').classList.add('hidden'); const v=$('#exResultVideo'); if (v.src){ URL.revokeObjectURL(v.src); v.removeAttribute('src'); v.load(); } state.result=null; toast('已刪除'); });
+$('#homeLastResult').addEventListener('click', ()=>{ setHome(false); goTab('export'); setTimeout(()=>$('#exResultCard').scrollIntoView({behavior:'smooth'}), 150); });
+(async ()=>{
+  try{ const r=await RDB.get('lastResult'); if (r && r.blob && r.blob.size){ state.keptResult={at:r.at, name:r.name}; if (!state.result){ state.result=r.blob; showResult(r.blob, {at:r.at, name:r.name}); } setHome(document.body.classList.contains('home')); } }catch(e){ console.warn('restore result', e); }
+  try{ if (localStorage.getItem('travelreels.exportstate')==='running'){ localStorage.setItem('travelreels.exportstate','crashed');
+    const b=document.createElement('div'); b.className='note'; b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + var(--sat));z-index:40;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+    b.innerHTML='<span style="flex:1">上次輸出<b>沒有正常結束</b>，App 可能被 iOS 因記憶體不足關閉。建議：輸出時選 <b>720p</b>、一次少放幾支影片。紀錄已保留在「輸出」頁底部，可複製回報。</span><button class="btn sm ghost" id="crashHintX">✕</button>';
+    document.body.appendChild(b); $('#crashHintX').addEventListener('click', ()=>b.remove());
+    if (exportLog.length) exportLog.push('(上次輸出未正常結束：App 在輸出途中被關閉)'); $('#exLog').textContent=exportLog.join('\n');
+  } }catch(e){}
+})();
 $('#homeStart').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); setHome(false); goTab('clips'); pickStarted(); });
 $('#homeResume').addEventListener('click', ()=>{ setHome(false); goTab('clips'); });
 $('#homeSettings').addEventListener('click', ()=>{ setHome(false); goTab('check'); });
