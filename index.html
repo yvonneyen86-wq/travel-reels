@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.6">
+<meta name="app-version" content="2.7">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1199,12 +1199,13 @@ function openEditor(id){
         </div>
         <div class="row wrap" style="gap:8px">
           <select id="edGeoLang" class="btn sm" style="padding:6px 10px"><option value="zh-TW" ${(state.style.geoLang||'zh-TW')==='zh-TW'?'selected':''}>地名：中文</option><option value="en" ${state.style.geoLang==='en'?'selected':''}>地名：English</option><option value="local" ${state.style.geoLang==='local'?'selected':''}>地名：當地語言</option></select>
+          <button class="btn sm" id="edTranslate">🔁 翻譯地名</button>
           <button class="btn sm" id="edGeo" ${c.gps?'':'disabled'}>🌐 用座標查地名（需連網）</button>
           ${c.gps?`<a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${c.gps.lat},${c.gps.lon}" target="_blank" rel="noopener">🗺 在地圖開啟</a>`:''}
           <button class="btn sm ghost" id="edApplyPlaceAll">套用地點到全部</button>
         </div>
         <div class="chips" id="edGeoChips" style="margin-top:8px"></div>
-        <div class="small" style="margin-top:6px">查地名會把「座標」送到 OpenStreetMap Nominatim 服務（不會上傳照片／影片）。</div>
+        <div class="small" style="margin-top:6px">可以直接打中文地名，再切換語言或按「翻譯地名」換成英文／當地語言。查詢只會把「地名文字或座標」送到 OpenStreetMap Nominatim 服務（不會上傳照片／影片）。</div>
       </div>
     </div>
     <div class="card">
@@ -1255,7 +1256,14 @@ function openEditor(id){
   const lookup=()=>reverseGeocode(c, (names, cc)=>{ if (cc && !c.label.flag){ c.label.flag=cc; $('#edFlag').value=cc; }
     if (names.length){ c.label.place=names[0]; $('#edPlace').value=c.label.place; draw(); toast('已填入：'+names[0]+'（下方可改選其他）'); }
     const box=$('#edGeoChips'); box.innerHTML=names.map(n=>`<button class="chip">${esc(n)}</button>`).join(''); $$('.chip',box).forEach(ch=>ch.addEventListener('click', ()=>{ c.label.place=ch.textContent; $('#edPlace').value=c.label.place; draw(); })); });
-  $('#edGeoLang').addEventListener('change', (e)=>{ state.style.geoLang=e.target.value; persist(); if (c.gps) lookup(); });
+  const showChips=(names)=>{ const box=$('#edGeoChips'); box.innerHTML=names.map(n=>`<button class="chip">${esc(n)}</button>`).join(''); $$('.chip',box).forEach(ch=>ch.addEventListener('click', ()=>{ c.label.place=ch.textContent; $('#edPlace').value=c.label.place; draw(); })); };
+  const translate=async ()=>{ const lang=state.style.geoLang||'zh-TW'; const text=$('#edPlace').value.trim(); if (!text){ if (c.gps) lookup(); else toast('請先輸入地點，或選有 GPS 的素材'); return; }
+    toast('翻譯「'+text+'」→ '+(lang==='en'?'English':lang==='local'?'當地語言':'中文')+'…');
+    try{ const names=await translatePlace(c, text, lang); if (!names){ toast('找不到「'+text+'」，請換個寫法（例如加上城市）或手動輸入', 3500); return; }
+      c.label.place=names[0]; $('#edPlace').value=c.label.place; draw(); showChips(names); toast('已填入：'+names[0]+'（下方可改選）'); }
+    catch(e){ toast(inArtifact ? '此環境不允許連網查詢' : '翻譯失敗：'+e.message, 3500); } };
+  $('#edGeoLang').addEventListener('change', (e)=>{ state.style.geoLang=e.target.value; persist(); translate(); });
+  $('#edTranslate').addEventListener('click', translate);
   $('#edGeo').addEventListener('click', lookup);
   if (!c.text) c.text={ on:false, content:'', pos:4, size:72, color:'#ffffff', variant:'shadow' };
   $('#edTextOn').addEventListener('change', (e)=>{ c.text.on=e.target.checked; $('#edTextFields').classList.toggle('hidden', !c.text.on); draw(); });
@@ -1272,6 +1280,23 @@ function openEditor(id){
 const S2T_PAIRS='别別内內这這为為产產万萬与與业業书書买買卖賣们們会會体體儿兒几幾号號后後点點热熱网網线線时時气氣来來里裡门門间間阳陽阴陰际際从從众眾优優传傳园園圆圓层層岛島师師广廣庆慶应應张張术術条條极極构構标標样樣欢歡汉漢湾灣灯燈环環现現电電画畫发發种種签簽纪紀经經统統维維罗羅艺藝节節华華萨薩营營装裝观觀视視记記设設证證诗詩语語读讀谁誰贝貝购購车車轩軒达達运運进進远遠选選邮郵钟鐘铁鐵铜銅银銀锦錦镇鎮长長闪閃阁閣队隊陈陳陆陸险險难難静靜领領风風飞飛饭飯马馬驿驛鱼魚鸟鳥黄黃龙龍齐齊东東乐樂云雲亚亞仓倉伦倫侧側兰蘭关關兴興农農冈岡决決况況净淨凤鳳刘劉则則剧劇办辦务務动動医醫单單卫衛厅廳县縣厦廈双雙变變叶葉听聽响響国國图圖圣聖场場坛壇墙牆壮壯声聲处處备備复復头頭夹夾奥奧妇婦学學宁寧宝寶实實审審宫宮寻尋导導对對寿壽将將尔爾尘塵尽盡岁歲岭嶺峡峽币幣带帶帮幫干幹庄莊库庫废廢开開异異弃棄弥彌弯彎归歸当當录錄彻徹径徑态態总總恋戀惊驚愿願戏戲战戰户戶扩擴执執扫掃护護报報担擔拥擁择擇挡擋据據损損换換摄攝敌敵数數斋齋断斷旧舊显顯晓曉暂暫机機杀殺杂雜权權杨楊枢樞柜櫃栋棟树樹桥橋检檢楼樓横橫欧歐汇匯汤湯沟溝沪滬泪淚浅淺测測济濟浓濃涛濤润潤涧澗渊淵渐漸湿濕满滿滨濱潇瀟灭滅灵靈灿燦炼煉烟煙焕煥爱愛独獨狮獅猎獵玛瑪琼瓊畅暢疗療盘盤监監盖蓋础礎确確祸禍禅禪离離积積稳穩竞競笔筆简簡筹籌类類粤粵纯純纳納纵縱纷紛练練组組细細织織终終绍紹结結绕繞绘繪给給络絡绝絕绣繡继繼绩績续續绵綿缆纜缩縮罚罰义義习習翘翹耸聳职職联聯聪聰肃肅胜勝脸臉舰艦舱艙芦蘆苏蘇范範荣榮药藥莱萊萧蕭蓝藍蔷薔虑慮虽雖蚀蝕蛮蠻补補见見规規览覽觉覺誉譽计計订訂认認讨討让讓训訓议議讯訊讲講许許论論访訪评評识識诉訴词詞译譯试試诚誠话話诞誕询詢该該详詳误誤说說请請诸諸课課调調谈談谊誼谓謂谢謝负負贡貢财財责責贤賢败敗货貨质質贵貴贸貿费費赏賞赛賽赢贏赵趙轨軌转轉轮輪软軟较較辅輔辉輝输輸辖轄辽遼迁遷过過还還违違连連迟遲递遞逻邏遗遺邓鄧郑鄭释釋鉴鑒针針钓釣钢鋼钱錢铺鋪链鏈锁鎖锋鋒错錯键鍵镜鏡闭閉问問闲閒闻聞阔闊阵陣阶階随隨隐隱雏雛雾霧顶頂项項顺順须須顾顧顿頓颁頒颂頌预預颖穎频頻题題额額飘飄饮飲饰飾馆館驾駕验驗骑騎鲁魯鲜鮮鸡雞鸣鳴鸭鴨鹤鶴麦麥齿齒龟龜荫蔭韩韓区區屿嶼乡鄉庙廟台臺滩灘丽麗码碼历歷红紅绿綠鹅鵝猫貓莲蓮樱櫻枫楓苹蘋面麵饼餅盐鹽宾賓温溫边邊涩澀';
 const S2T=(()=>{ const m={}; for (let i=0;i+1<S2T_PAIRS.length;i+=2) m[S2T_PAIRS[i]]=S2T_PAIRS[i+1]; return m; })();
 function toTrad(str){ return (str||'').replace(/[\u4e00-\u9fff]/g, ch=>S2T[ch]||ch); }
+// Translate a typed place name (e.g. 新沙洞) into the chosen language by searching OSM for it near the clip's GPS and reading its multilingual names.
+async function translatePlace(clip, text, lang){
+  let q=(text||'').trim(); if (!q) return null; if (clip.gps && q.includes(',')) q=q.split(',')[0].trim(); // with GPS the spot name alone matches best; the city part came from an earlier lookup
+  const params=new URLSearchParams({q, format:'jsonv2', namedetails:'1', addressdetails:'1', limit:'6'});
+  params.set('accept-language', lang==='en' ? 'en' : lang==='local' ? '' : 'zh-Hant,zh-TW,zh,en');
+  if (clip.gps){ const d=0.2; params.set('viewbox', [clip.gps.lon-d, clip.gps.lat+d, clip.gps.lon+d, clip.gps.lat-d].join(',')); }
+  const r=await fetch('https://nominatim.openstreetmap.org/search?'+params.toString(), {headers:{'Accept':'application/json'}}); if (!r.ok) throw new Error('HTTP '+r.status);
+  let j=await r.json(); if (!Array.isArray(j) || !j.length) return null;
+  if (clip.gps){ const d2=(o)=>{ const dy=(+o.lat-clip.gps.lat), dx=(+o.lon-clip.gps.lon)*Math.cos(clip.gps.lat*Math.PI/180); return dy*dy+dx*dx; }; j.sort((a,b)=>d2(a)-d2(b)); }
+  const nameOf=(o)=>{ const nd=o.namedetails||{}; const first=(o.display_name||'').split(',')[0].trim();
+    if (lang==='en') return nd['name:en'] || nd['int_name'] || nd['name:en-US'] || first || nd.name;
+    if (lang==='local') return nd.name || first;
+    const zh=nd['name:zh-Hant'] || nd['name:zh-TW'] || nd['name:zh-Hant-TW'] || (nd['name:zh'] ? toTrad(nd['name:zh']) : '') || nd['name:zh-Hans'] && toTrad(nd['name:zh-Hans']); return zh || toTrad(first) || nd.name; };
+  const cityOf=(o)=>{ const a=o.address||{}; return a.city||a.town||a.county||a.state||''; };
+  const out=[]; for (const o of j){ const n=nameOf(o); if (!n) continue; const c=cityOf(o); const full = c && c!==n ? `${n}, ${lang==='zh-TW'||!lang?toTrad(c):c}` : n; if (!out.includes(full)) out.push(full); if (!out.includes(n)) out.push(n); }
+  return out.length ? out.slice(0,6) : null;
+}
 async function reverseGeocode(clip, cb){
   if (!clip.gps) return;
   const lang=state.style.geoLang||'zh-TW'; const al = lang==='en' ? 'en' : lang==='local' ? '' : 'zh-Hant,zh-TW,zh,en';
