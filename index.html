@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.4">
+<meta name="app-version" content="2.5">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -332,7 +332,7 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
       <label class="field"><span>新素材預設加上「時間＋地點」標籤</span>
         <select id="setDefaultOn"><option value="1">是</option><option value="0">否</option></select></label>
       <div class="row between" style="margin-top:6px"><span class="muted">版本</span><span id="setVersion"></span></div>
-      <div class="row between" style="margin-top:6px"><span class="muted">隱私</span><span>不收集任何資料，素材不離開手機</span></div>
+      <div class="row between" style="margin-top:6px"><span class="muted">隱私</span><span style="text-align:right">僅統計匿名開啟與輸出次數（GoatCounter，無 cookie）；不收集個人資料，素材不離開手機</span></div>
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" id="btnCheckUpdate">🔄 檢查更新</button><button class="btn sm ghost" id="btnResetSettings">重設所有設定</button></div>
     </div>
     <h2>分享這個 App</h2>
@@ -1724,7 +1724,7 @@ $('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
   const rs=$('#btnResetSettings'); if (rs) rs.addEventListener('click', ()=>{ if (!confirm('重設所有樣式與輸出設定？素材不受影響。')) return; try{ localStorage.removeItem('travelreels.settings.v4'); }catch(e){} location.reload(); }); }
 const APP_URL='https://yvonneyen86-wq.github.io/travel-reels/';
 // Anonymous usage counter (GoatCounter: no cookies, no personal data; counts opens and finished exports). Empty = disabled.
-const GOAT_CODE='';
+const GOAT_CODE='travelreels';
 if (GOAT_CODE && !inArtifact && location.hostname!=='localhost'){ window.goatcounter={no_onload:true, allow_local:false}; const g=document.createElement('script'); g.async=true; g.src='https://gc.zgo.at/count.js'; g.onload=()=>{ try{ window.goatcounter.endpoint='https://'+GOAT_CODE+'.goatcounter.com/count'; window.goatcounter.count({path:'open', title:'open '+(isStandalone?'app':'web'), event:true}); }catch(e){} }; document.head.appendChild(g); }
 function countEvent(name){ try{ if (GOAT_CODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:name, title:name, event:true}); }catch(e){} }
 async function shareApp(){ try{ if (navigator.share) await navigator.share({title:'Travel Reels 旅遊短片剪輯', text:'用 iPhone Safari 開啟，再「加入主畫面」就能當 App 用', url:APP_URL}); else { await navigator.clipboard.writeText(APP_URL); toast('已複製網址'); } }catch(e){ if (e && e.name!=='AbortError') { try{ await navigator.clipboard.writeText(APP_URL); toast('已複製網址'); }catch(_){ } } } }
