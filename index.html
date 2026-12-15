@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="1.3">
+<meta name="app-version" content="1.4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -200,7 +200,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
           <option value="place-only">只顯示地點</option>
         </select></label>
       <label class="field"><span>地點前的圖示</span>
-        <select id="stPlaceIcon"><option value="none">無</option><option value="pin">📍 圖釘</option><option value="flag">國旗（每個素材可在編輯中選）</option><option value="flagpin">國旗 ＋ 📍</option></select></label>
+        <select id="stPlaceIcon"><option value="none">無</option><option value="pin">📍 圖釘</option><option value="flag">國旗</option><option value="flagpin">國旗 ＋ 📍</option></select></label>
+      <label class="field" id="defaultFlagField"><span>國旗來源</span>
+        <select id="stDefaultFlag"><option value="auto">自動：依 GPS 判斷國家（離線可用）</option><option value="none">不顯示</option></select></label>
+      <div class="small" id="flagHint"></div>
       <div class="row between" style="margin-top:12px"><span>新素材預設加上標籤</span><label class="switch"><input type="checkbox" id="stDefaultOn" checked><i></i></label></div>
     </div>
     <h2>文字</h2>
@@ -694,7 +697,7 @@ const FONTS=[
   {n:'Didot', v:'Didot, "Bodoni 72", Georgia, serif'},
 ];
 const DEFAULT_STYLE={ timeFormat:'h:mm A', customPattern:'M月D日 a h:mm', layout:'time-place', pin:true, placeIcon:'pin', defaultOn:true, preset:'pill', variant:'plain', font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18, pos:6, mx:6, my:18, filter:{preset:'none', strength:100, grain:50, vig:50},
-  intro:{on:false, title:'', sub:'auto', subText:'', dur:'2.5', bg:'blur', size:100, color:'#ffffff'} };
+  defaultFlag:'auto', intro:{on:false, title:'', sub:'auto', subText:'', dur:'2.5', bg:'blur', size:100, color:'#ffffff'} };
 // Label style templates: a bundle of text/background values plus a drawing variant (see drawLabel). Users can still tweak any slider afterwards (preset then shows as 自訂).
 const LABEL_KEYS=['font','weight','size','color','shadow','bg','bgAlpha','radius'];
 const LABEL_PRESETS=[
@@ -711,6 +714,18 @@ const LABEL_PRESETS=[
 function applyLabelPreset(id){ const p=LABEL_PRESETS.find(x=>x.id===id); if (!p) return; Object.assign(state.style, p.v); state.style.preset=id; }
 // Country flags for the place label (regional-indicator emoji from an ISO 3166-1 alpha-2 code)
 const FLAGS=[['TW','台灣'],['JP','日本'],['KR','韓國'],['TH','泰國'],['VN','越南'],['SG','新加坡'],['MY','馬來西亞'],['ID','印尼'],['PH','菲律賓'],['HK','香港'],['MO','澳門'],['CN','中國'],['US','美國'],['CA','加拿大'],['GB','英國'],['FR','法國'],['DE','德國'],['IT','義大利'],['ES','西班牙'],['PT','葡萄牙'],['NL','荷蘭'],['CH','瑞士'],['AT','奧地利'],['CZ','捷克'],['GR','希臘'],['TR','土耳其'],['AU','澳洲'],['NZ','紐西蘭'],['AE','阿聯'],['IN','印度'],['MV','馬爾地夫'],['IS','冰島'],['NO','挪威'],['SE','瑞典'],['FI','芬蘭'],['DK','丹麥'],['MX','墨西哥'],['BR','巴西'],['EG','埃及'],['ZA','南非']];
+const COUNTRY_BOXES=[ // [code, latMin, latMax, lonMin, lonMax]  small areas first so they win over the big ones
+  ['SG',1.15,1.5,103.6,104.1],['HK',22.15,22.57,113.82,114.45],['MO',22.1,22.22,113.52,113.6],['MV',-0.7,7.1,72.6,73.8],
+  ['TW',21.8,25.4,119.3,122.1],['KR',33.0,38.7,124.5,131.0],['JP',24.0,45.7,122.9,146.1],['TH',5.6,20.5,97.3,105.7],['VN',8.3,23.4,102.1,109.6],
+  ['MY',0.8,7.4,99.6,119.3],['PH',4.5,21.2,116.9,126.7],['ID',-11.1,6.1,95.0,141.1],['IN',6.5,35.6,68.1,97.5],['AE',22.6,26.3,51.5,56.5],
+  ['CN',18.0,53.6,73.5,135.1],['NZ',-47.4,-34.3,166.3,178.6],['AU',-43.8,-10.5,112.9,153.7],
+  ['PT',36.9,42.2,-9.6,-6.2],['ES',36.0,43.8,-9.3,3.4],['FR',41.3,51.1,-5.2,9.6],['IT',36.6,47.1,6.6,18.6],['CH',45.8,47.9,5.9,10.5],['AT',46.3,49.1,9.5,17.2],
+  ['CZ',48.5,51.1,12.0,18.9],['NL',50.7,53.6,3.3,7.3],['DE',47.2,55.1,5.8,15.1],['DK',54.5,57.8,8.0,12.7],['GR',34.8,41.8,19.3,29.7],['TR',35.8,42.2,25.6,44.9],
+  ['GB',49.9,60.9,-8.7,1.8],['IS',63.3,66.6,-24.6,-13.4],['NO',57.9,71.2,4.5,31.2],['SE',55.3,69.1,10.9,24.2],['FI',59.7,70.1,20.5,31.6],
+  ['EG',22.0,31.7,24.7,36.9],['ZA',-34.9,-22.1,16.4,32.9],['MX',14.5,32.8,-118.5,-86.7],['BR',-33.8,5.3,-73.9,-34.7],['CA',41.7,83.2,-141.0,-52.6],['US',24.4,49.4,-125.0,-66.9]];
+function guessCountry(gps){ if (!gps) return ''; for (const [c,a,b,x,y] of COUNTRY_BOXES){ if (gps.lat>=a && gps.lat<=b && gps.lon>=x && gps.lon<=y) return c; } return ''; }
+// Flag actually shown for a clip: its own choice, else the style's default (auto = guess from GPS)
+function clipFlag(clip, st=state.style){ if (clip.label.flag) return clip.label.flag; const d=st.defaultFlag||'auto'; if (d==='none') return ''; if (d==='auto') return guessCountry(clip.gps); return d; }
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
 const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', fps: isIOS?'24':'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
@@ -791,7 +806,7 @@ function labelLines(clip, st=state.style){
   const pattern = st.timeFormat==='custom' ? st.customPattern : st.timeFormat;
   const timeText = clip.label.timeMode==='manual' ? clip.label.timeText : formatTime(clip.time, pattern);
   let place = clip.label.place || '';
-  if (place){ const ic=st.placeIcon || (st.pin?'pin':'none'); const fl=flagEmoji(clip.label.flag); const pre=[]; if ((ic==='flag'||ic==='flagpin') && fl) pre.push(fl); if (ic==='pin'||ic==='flagpin'||(ic==='flag'&&!fl)) pre.push('📍'); if (pre.length) place=pre.join(' ')+' '+place; }
+  if (place){ const ic=st.placeIcon || (st.pin?'pin':'none'); const fl=flagEmoji(clipFlag(clip, st)); const pre=[]; if ((ic==='flag'||ic==='flagpin') && fl) pre.push(fl); if (ic==='pin'||ic==='flagpin'||(ic==='flag'&&!fl)) pre.push('📍'); if (pre.length) place=pre.join(' ')+' '+place; }
   const lines=[];
   switch(st.layout){
     case 'time-place': if (timeText) lines.push({text:timeText, scale:1}); if (place) lines.push({text:place, scale:.72}); break;
@@ -862,7 +877,7 @@ function drawLabel(ctx, W, H, lines, st=state.style){
 function introAutoSub(){
   const first=state.clips.find(c=>c.time); const last=[...state.clips].reverse().find(c=>c.time);
   let d=''; if (first){ const a=first.time; d=`${a.y}.${pad2(a.mo)}.${pad2(a.d)}`; if (last && last!==first){ const b=last.time; if (b.y!==a.y||b.mo!==a.mo||b.d!==a.d) d+=` – ${b.y!==a.y?b.y+'.':''}${pad2(b.mo)}.${pad2(b.d)}`; } }
-  const pc=state.clips.find(c=>c.label.place); const place=pc ? (flagEmoji(pc.label.flag)?flagEmoji(pc.label.flag)+' ':'')+pc.label.place : '';
+  const pc=state.clips.find(c=>c.label.place); const place=pc ? (flagEmoji(clipFlag(pc))?flagEmoji(clipFlag(pc))+' ':'')+pc.label.place : '';
   return [d, place].filter(Boolean).join('  ·  ');
 }
 function introTexts(st=state.style){ const it=st.intro||{}; const title=(it.title||'').trim() || (introAutoSub().split('  ·  ')[1] || 'Travel'); const sub = it.sub==='none' ? '' : it.sub==='custom' ? (it.subText||'') : introAutoSub(); return {title, sub}; }
@@ -1006,7 +1021,7 @@ function renderStylePreview(){
   const introOpts = showIntro ? {bgOnly:true, overlay:{canvas:introOverlay(W,H,1), key:'intro:'+Math.random()}} : null;
   if (showIntro){ const src = clip&&clip.img ? clip.img : grade.placeholder || null; if (src){ renderFrameTo(ctx,W,H,src,src.width,src.height,'blur',null,'introbg:'+(clip?clip.id:'ph'),introOpts); $('#stylePreviewHint').textContent='預覽：片頭標題卡'; return; } }
   $('#stylePreviewHint').textContent='預覽：使用第一個素材（或範例畫面）';
-  const lines = clip ? labelLines(clip) : labelLines({label:{enabled:true,timeMode:'auto',place:'Hsinchu, Taiwan'}, time:SAMPLE_TIME});
+  const lines = clip ? labelLines(clip) : labelLines({label:{enabled:true,timeMode:'auto',place:'Hsinchu, Taiwan', flag:'TW'}, time:SAMPLE_TIME});
   if (clip && clip.img){ renderFrameTo(ctx,W,H,clip.img,clip.w,clip.h,state.output.fit,lines,'clip:'+clip.id); return; }
   if (clip && clip.thumb){ const img=new Image(); img.onload=()=>{ renderFrameTo(ctx,W,H,img,img.width,img.height,'cover',lines,'thumb:'+clip.id); }; img.src=clip.thumb; return; }
   if (!grade.placeholder){ const pc=document.createElement('canvas'); pc.width=540; pc.height=960; drawPlaceholder(pc.getContext('2d'),540,960); grade.placeholder=pc; }
@@ -1025,7 +1040,7 @@ function renderClips(){
     <div class="info">
       <div class="t ellip">${c.time ? esc(timeStr(c)) : '<span class="tag warn">無拍攝時間</span>'}</div>
       <div class="ellip">${c.gps ? `<span class="tag ok">GPS</span>${esc(c.gps.lat.toFixed(4))}, ${esc(c.gps.lon.toFixed(4))}` : '<span class="tag">無 GPS</span>'}</div>
-      <div class="ellip muted">${c.label.place ? (flagEmoji(c.label.flag)||'📍')+' '+esc(c.label.place) : (c.label.enabled ? '<span class="small">未填地點</span>' : '')}</div>
+      <div class="ellip muted">${c.label.place ? (flagEmoji(clipFlag(c))||'📍')+' '+esc(c.label.place) : (c.label.enabled ? '<span class="small">未填地點</span>' : '')}</div>
       <div class="ellip small">${esc(c.name)}${c.err?` <span class="tag bad">讀取失敗</span>`:''}${!c.ready?' <span class="tag">載入中…</span>':''}</div>
       <div class="row" style="gap:8px;margin-top:2px"><span class="small">標籤</span><label class="switch" style="transform:scale(.8);transform-origin:left center"><input type="checkbox" data-act="label" ${c.label.enabled?'checked':''}><i></i></label></div>
     </div>
@@ -1092,7 +1107,7 @@ function openEditor(id){
         <div class="muted">GPS：${gpsStr}</div>
         <div class="row" style="gap:10px">
           <label class="field grow"><span>地點文字</span><input type="text" id="edPlace" value="${esc(c.label.place)}" placeholder="例如 九份老街" autocomplete="off"></label>
-          <label class="field" style="width:38%"><span>國旗</span><select id="edFlag"><option value="">無</option>${FLAGS.map(([cc,nm])=>`<option value="${cc}" ${c.label.flag===cc?'selected':''}>${flagEmoji(cc)} ${esc(nm)}</option>`).join('')}</select></label>
+          <label class="field" style="width:38%"><span>國旗</span><select id="edFlag"><option value="">依預設（${flagEmoji(clipFlag(Object.assign({},c,{label:Object.assign({},c.label,{flag:''})})))||'無'}）</option>${FLAGS.map(([cc,nm])=>`<option value="${cc}" ${c.label.flag===cc?'selected':''}>${flagEmoji(cc)} ${esc(nm)}</option>`).join('')}</select></label>
         </div>
         <div class="row wrap" style="gap:8px">
           <button class="btn sm" id="edGeo" ${c.gps?'':'disabled'}>🌐 用座標查地名（需連網）</button>
@@ -1163,6 +1178,7 @@ function initStyleUI(){
   const ff=$('#stFont'); ff.innerHTML=FONTS.map((f,i)=>`<option value="${i}" style="font-family:${esc(f.v)}">${esc(f.n)}</option>`).join('');
   const pg=$('#posGrid'); pg.innerHTML=Array.from({length:9},(_,i)=>`<button data-pos="${i}" aria-label="位置 ${i}"></button>`).join('');
   const fc=$('#filterChips'); fc.innerHTML=FILM_PRESETS.map(p=>`<button class="chip" data-f="${p.id}">${esc(p.n)}</button>`).join('');
+  const df=$('#stDefaultFlag'); df.innerHTML+=FLAGS.map(([cc,nm])=>`<option value="${cc}">${flagEmoji(cc)} ${esc(nm)}（全部素材）</option>`).join('');
   const pc=$('#presetChips'); pc.innerHTML=LABEL_PRESETS.map(p=>`<button class="chip" data-p="${p.id}">${esc(p.n)}</button>`).join('')+'<button class="chip" data-p="custom">自訂</button>';
   pc.addEventListener('click',(e)=>{ const b=e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p==='custom'){ st.preset='custom'; } else applyLabelPreset(b.dataset.p); sync(); });
   const showIntroPreview=()=>{ introPreviewUntil=performance.now()+2500; setTimeout(()=>{ if (performance.now()>=introPreviewUntil) renderStylePreview(); }, 2600); };
@@ -1174,6 +1190,8 @@ function initStyleUI(){
     tf.value=st.timeFormat; $('#customPatternField').classList.toggle('hidden', st.timeFormat!=='custom'); $('#stCustomPattern').value=st.customPattern;
     $('#timeExample').textContent=formatTime(SAMPLE_TIME, st.timeFormat==='custom'?st.customPattern:st.timeFormat);
     $('#stLayout').value=st.layout; $('#stPlaceIcon').value=st.placeIcon||'pin'; $('#stDefaultOn').checked=st.defaultOn;
+    const showFlag=(st.placeIcon==='flag'||st.placeIcon==='flagpin'); $('#defaultFlagField').classList.toggle('hidden', !showFlag); $('#stDefaultFlag').value=st.defaultFlag||'auto';
+    { const h=$('#flagHint'); if (!showFlag) h.textContent=''; else { const guessed=state.clips.map(c=>clipFlag(c)).filter(Boolean); const uniq=[...new Set(guessed)]; h.textContent = state.clips.length ? (uniq.length ? `目前素材會顯示：${uniq.map(flagEmoji).join(' ')}（${guessed.length}/${state.clips.length} 個有國旗）。個別素材可在 ✂️ 編輯中改。` : '目前素材都沒有 GPS，請在這裡指定一個國家，或在 ✂️ 編輯中逐一選。') : '加入素材後會依 GPS 自動判斷。'; } }
     const lp=LABEL_PRESETS.find(x=>x.id===st.preset); $$('#presetChips .chip').forEach(b=>b.classList.toggle('on', b.dataset.p===(lp?lp.id:'custom'))); $('#presetHint').textContent = lp ? lp.hint : '自訂：由下方「文字／底色／位置」設定組成';
     const it=st.intro; $('#inOn').checked=!!it.on; $('#introFields').classList.toggle('hidden', !it.on); $('#inTitle').value=it.title||''; $('#inSub').value=it.sub||'auto'; $('#inSubTextField').classList.toggle('hidden', it.sub!=='custom'); $('#inSubText').value=it.subText||''; $('#inDur').value=String(it.dur||'2.5'); $('#inSize').value=it.size||100; $('#inSizeVal').textContent=(it.size||100)+'%'; $('#inColor').value=it.color||'#ffffff';
     updateSummary(); ff.value=st.font; $('#stWeight').value=st.weight;
@@ -1186,7 +1204,7 @@ function initStyleUI(){
     renderStylePreview(); persist();
   };
   const bind=(sel, key, ev='input', conv=(v)=>v)=>{ $(sel).addEventListener(ev, (e)=>{ st[key]=conv(e.target.type==='checkbox'?e.target.checked:e.target.value); if (LABEL_KEYS.includes(key)) st.preset='custom'; sync(); }); };
-  bind('#stTimeFormat','timeFormat','change'); bind('#stCustomPattern','customPattern'); bind('#stLayout','layout','change'); bind('#stPlaceIcon','placeIcon','change'); bind('#stDefaultOn','defaultOn','change');
+  bind('#stTimeFormat','timeFormat','change'); bind('#stCustomPattern','customPattern'); bind('#stLayout','layout','change'); bind('#stPlaceIcon','placeIcon','change'); bind('#stDefaultFlag','defaultFlag','change'); bind('#stDefaultOn','defaultOn','change');
   bind('#stFont','font','change',Number); bind('#stWeight','weight','change'); bind('#stSize','size','input',Number); bind('#stColor','color'); bind('#stShadow','shadow','change'); bind('#stBg','bg'); bind('#stBgAlpha','bgAlpha','input',Number); bind('#stRadius','radius','input',Number); bind('#stMx','mx','input',Number); bind('#stMy','my','input',Number);
   pg.addEventListener('click',(e)=>{ const b=e.target.closest('button'); if (!b) return; st.pos=+b.dataset.pos; sync(); });
   $('#btnResetStyle').addEventListener('click', ()=>{ Object.assign(st, DEFAULT_STYLE, {filter:{...DEFAULT_STYLE.filter}, intro:{...DEFAULT_STYLE.intro}}); sync(); toast('已恢復預設樣式'); });
