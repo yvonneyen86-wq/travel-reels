@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="1.7">
+<meta name="app-version" content="1.8">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -282,6 +282,17 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
 
   <!-- ===== 檢測 ===== -->
   <section id="tab-check" class="tab">
+    <h2>分享這個 App</h2>
+    <div class="card" id="shareCard">
+      <div class="muted" style="margin-bottom:8px">把網址傳給朋友，用 iPhone 的 Safari 開啟後按「分享 › 加入主畫面」就能當 App 使用。所有處理都在對方手機上完成，不會經過任何伺服器。</div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <img id="shareQr" src="qr.svg" alt="QR code" width="128" height="128" style="background:#fff;border-radius:8px;padding:6px">
+        <div style="flex:1;min-width:160px">
+          <div id="shareUrl" style="word-break:break-all;font-size:13px;margin-bottom:8px"></div>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm primary" id="btnShareApp">📤 分享網址</button><button class="btn sm" id="btnCopyUrl">複製網址</button></div>
+        </div>
+      </div>
+    </div>
     <h2>環境支援度</h2>
     <div class="card" id="envChecks"></div>
     <h2>檔案中繼資料檢測</h2>
@@ -1599,6 +1610,9 @@ if (!inArtifact && 'serviceWorker' in navigator && location.protocol==='https:')
 // ---- self-update: the home-screen app can keep an old copy for a long time; check the server copy's version and offer a one-tap reload ----
 const APP_VERSION=(document.querySelector('meta[name=app-version]')||{}).content||'';
 $('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
+{ const appUrl='https://yvonneyen86-wq.github.io/travel-reels/'; const u=$('#shareUrl'); if (u) u.textContent=appUrl;
+  const b=$('#btnShareApp'); if (b) b.onclick=async()=>{ try{ if (navigator.share) await navigator.share({title:'Travel Reels 旅遊短片剪輯', text:'用 iPhone Safari 開啟，再「加入主畫面」就能當 App 用', url:appUrl}); else { await navigator.clipboard.writeText(appUrl); toast('已複製網址'); } }catch(e){ if (e && e.name!=='AbortError') { try{ await navigator.clipboard.writeText(appUrl); toast('已複製網址'); }catch(_){ } } } };
+  const c=$('#btnCopyUrl'); if (c) c.onclick=async()=>{ try{ await navigator.clipboard.writeText(appUrl); toast('已複製網址'); }catch(e){ prompt('複製這個網址', appUrl); } }; }
 let updateOffered=false;
 async function checkForUpdate(){
   if (inArtifact || updateOffered || state.exporting) return;
