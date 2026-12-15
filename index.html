@@ -1620,7 +1620,7 @@ function showResult(blob){
   const want=+state.output.bitrate||0; const info=(secs)=>`${fmtBytes(blob.size)} · ${secs>0?'實際 '+(blob.size*8/secs/1e6).toFixed(1)+' Mbps':''}${want?'（設定 '+(want/1e6)+' Mbps）':'（瀏覽器預設）'} · ${fmtDur(secs)}`;
   const raw=state.rawResult; const rawNote = (raw && raw!==blob) ? ` · 錄製原檔 ${fmtBytes(raw.size)} → 已壓縮` : '';
   $('#exResultInfo').textContent=info(totalLen()+(+state.output.tail||0))+rawNote; v.onloadedmetadata=()=>{ if (isFinite(v.duration) && v.duration>0) $('#exResultInfo').textContent=info(v.duration)+rawNote; };
-  $('#exResultCard').classList.remove('hidden');
+  $('#exResultCard').classList.remove('hidden'); countEvent('export');
   const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
   const dl=$('#btnDownload'); dl.href=v.src; dl.download=name; dl.classList.toggle('hidden', inArtifact);
   $('#saveHint').textContent = inArtifact ? '在 Claude App 內會跳出系統分享面板，選「儲存影片」即可存入相簿；在瀏覽器中則會下載到「檔案」。' : (navigator.canShare ? '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。' : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。');
@@ -1723,6 +1723,10 @@ $('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
   const cu=$('#btnCheckUpdate'); if (cu) cu.addEventListener('click', async ()=>{ toast('檢查中…'); const had=await checkForUpdate(true); if (!had) toast('已是最新版本 v'+APP_VERSION); });
   const rs=$('#btnResetSettings'); if (rs) rs.addEventListener('click', ()=>{ if (!confirm('重設所有樣式與輸出設定？素材不受影響。')) return; try{ localStorage.removeItem('travelreels.settings.v4'); }catch(e){} location.reload(); }); }
 const APP_URL='https://yvonneyen86-wq.github.io/travel-reels/';
+// Anonymous usage counter (GoatCounter: no cookies, no personal data; counts opens and finished exports). Empty = disabled.
+const GOAT_CODE='';
+if (GOAT_CODE && !inArtifact && location.hostname!=='localhost'){ window.goatcounter={no_onload:true, allow_local:false}; const g=document.createElement('script'); g.async=true; g.src='https://gc.zgo.at/count.js'; g.onload=()=>{ try{ window.goatcounter.endpoint='https://'+GOAT_CODE+'.goatcounter.com/count'; window.goatcounter.count({path:'open', title:'open '+(isStandalone?'app':'web'), event:true}); }catch(e){} }; document.head.appendChild(g); }
+function countEvent(name){ try{ if (GOAT_CODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:name, title:name, event:true}); }catch(e){} }
 async function shareApp(){ try{ if (navigator.share) await navigator.share({title:'Travel Reels 旅遊短片剪輯', text:'用 iPhone Safari 開啟，再「加入主畫面」就能當 App 用', url:APP_URL}); else { await navigator.clipboard.writeText(APP_URL); toast('已複製網址'); } }catch(e){ if (e && e.name!=='AbortError') { try{ await navigator.clipboard.writeText(APP_URL); toast('已複製網址'); }catch(_){ } } } }
 { const appUrl=APP_URL; const u=$('#shareUrl'); if (u) u.textContent=appUrl;
   const b=$('#btnShareApp'); if (b) b.onclick=shareApp;
