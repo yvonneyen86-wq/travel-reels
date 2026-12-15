@@ -150,7 +150,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
   <section id="tab-style" class="tab">
     <div class="card">
       <div class="preview-wrap"><canvas class="preview" id="stylePreview" width="540" height="960"></canvas></div>
-      <div class="small" style="text-align:center">預覽：使用第一個素材（或範例畫面）</div>
+      <div class="small" style="text-align:center" id="stylePreviewHint">預覽：使用第一個素材（或範例畫面）</div>
     </div>
     <h2>濾鏡（底片感）</h2>
     <div class="card">
@@ -160,6 +160,26 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
         <label class="field"><span>強度 <b id="flStrengthVal"></b></span><input type="range" id="flStrength" min="0" max="100" step="5"></label>
         <label class="field"><span>顆粒 <b id="flGrainVal"></b></span><input type="range" id="flGrain" min="0" max="100" step="5"></label>
         <label class="field"><span>暗角 <b id="flVigVal"></b></span><input type="range" id="flVig" min="0" max="100" step="5"></label>
+      </div>
+    </div>
+    <h2>標籤樣式範本</h2>
+    <div class="card">
+      <div class="chips" id="presetChips"></div>
+      <div class="small" id="presetHint" style="margin-top:8px"></div>
+    </div>
+    <h2>片頭標題卡</h2>
+    <div class="card">
+      <div class="row between"><span>加上片頭</span><label class="switch"><input type="checkbox" id="inOn"><i></i></label></div>
+      <div id="introFields">
+        <label class="field"><span>標題</span><input type="text" id="inTitle" placeholder="留空＝第一個地點，或 Travel" autocomplete="off"></label>
+        <label class="field"><span>副標</span><select id="inSub"><option value="auto">自動（拍攝日期 · 地點）</option><option value="custom">自訂文字</option><option value="none">不顯示</option></select></label>
+        <label class="field hidden" id="inSubTextField"><span>副標文字</span><input type="text" id="inSubText" placeholder="例如 Seoul · Day 1" autocomplete="off"></label>
+        <div class="row" style="gap:10px">
+          <label class="field grow"><span>長度</span><select id="inDur"><option value="2">2 秒</option><option value="2.5">2.5 秒</option><option value="3">3 秒</option><option value="4">4 秒</option></select></label>
+          <label class="field grow"><span>文字大小 <b id="inSizeVal"></b></span><input type="range" id="inSize" min="60" max="140" step="5"></label>
+        </div>
+        <div class="row between"><span>文字顏色</span><input type="color" id="inColor"></div>
+        <div class="small" style="margin-top:8px">背景使用第一個素材的模糊畫面；字型跟隨下方「文字」設定。</div>
       </div>
     </div>
     <h2>時間格式</h2>
@@ -178,7 +198,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
           <option value="time-only">只顯示時間</option>
           <option value="place-only">只顯示地點</option>
         </select></label>
-      <div class="row between" style="margin-top:8px"><span>地點前加 📍</span><label class="switch"><input type="checkbox" id="stPin"><i></i></label></div>
+      <label class="field"><span>地點前的圖示</span>
+        <select id="stPlaceIcon"><option value="none">無</option><option value="pin">📍 圖釘</option><option value="flag">國旗（每個素材可在編輯中選）</option><option value="flagpin">國旗 ＋ 📍</option></select></label>
       <div class="row between" style="margin-top:12px"><span>新素材預設加上標籤</span><label class="switch"><input type="checkbox" id="stDefaultOn" checked><i></i></label></div>
     </div>
     <h2>文字</h2>
@@ -216,6 +237,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option></select></label>
       <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="cover">填滿裁切（橫式會裁左右）</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
       <label class="field"><span>照片預設秒數</span><select id="exPhotoDur"><option value="2">2 秒</option><option value="3">3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option></select></label>
+      <div class="row" style="gap:10px">
+        <label class="field grow"><span>段落轉場</span><select id="exTrans"><option value="cross">交叉淡化（前一段定格淡出）</option><option value="fade">淡出淡入（過黑）</option><option value="none">直接切換</option></select></label>
+        <label class="field" style="width:34%"><span>轉場長度</span><select id="exTransDur"><option value="0.3">0.3 秒</option><option value="0.5">0.5 秒</option><option value="0.8">0.8 秒</option><option value="1">1 秒</option></select></label>
+      </div>
       <label class="field"><span>原音擷取方式</span><select id="exAudio"><option value="decode">預先解碼音訊（預設；抽出音軌解碼，音畫逐格對齊）</option><option value="element">從播放中的影片取音（備用；iOS 上聲音會晚約 0.4 秒）</option></select></label>
       <div class="row between"><span>輸出時播放聲音</span><label class="switch"><input type="checkbox" id="exMonitor"><i></i></label></div>
       <details style="margin-top:12px"><summary>進階</summary>
@@ -227,7 +252,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
     </div>
     <div class="card">
       <div class="row between"><div><div style="font-weight:600">預估長度</div><div class="muted" id="exTotal">0 秒 · 0 個素材</div></div>
-        <button class="btn primary" id="btnExport">▶ 開始輸出</button></div>
+        <div class="row" style="gap:8px"><button class="btn" id="btnPreview">👁 預覽整支</button><button class="btn primary" id="btnExport">▶ 開始輸出</button></div></div>
       <div class="note" id="exNote">輸出採「即時錄製」：影片有多長就要等多久。輸出期間請保持螢幕開啟、不要切換 App。</div>
     </div>
     <div class="card hidden" id="exProgressCard">
@@ -668,10 +693,28 @@ const FONTS=[
   {n:'Futura', v:'Futura, "Avenir Next", "Helvetica Neue", sans-serif'},
   {n:'Didot', v:'Didot, "Bodoni 72", Georgia, serif'},
 ];
-const DEFAULT_STYLE={ timeFormat:'h:mm A', customPattern:'M月D日 a h:mm', layout:'time-place', pin:true, defaultOn:true, font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18, pos:6, mx:6, my:18, filter:{preset:'none', strength:100, grain:50, vig:50} };
-const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, setBitrate:!isIOS, bitrate:'10000000', fps:'30' };
+const DEFAULT_STYLE={ timeFormat:'h:mm A', customPattern:'M月D日 a h:mm', layout:'time-place', pin:true, placeIcon:'pin', defaultOn:true, preset:'pill', variant:'plain', font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18, pos:6, mx:6, my:18, filter:{preset:'none', strength:100, grain:50, vig:50},
+  intro:{on:false, title:'', sub:'auto', subText:'', dur:'2.5', bg:'blur', size:100, color:'#ffffff'} };
+// Label style templates: a bundle of text/background values plus a drawing variant (see drawLabel). Users can still tweak any slider afterwards (preset then shows as 自訂).
+const LABEL_KEYS=['font','weight','size','color','shadow','bg','bgAlpha','radius'];
+const LABEL_PRESETS=[
+  {id:'pill', n:'膠囊底色', hint:'半透明黑底、圓角，最通用', v:{variant:'plain', font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18}},
+  {id:'minimal', n:'極簡白字', hint:'無底色、細體加陰影，乾淨不搶戲', v:{variant:'plain', font:0, weight:'400', size:52, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:0, radius:0}},
+  {id:'datestamp', n:'底片日期戳', hint:'橘色發光等寬數字，像傻瓜相機的日期印', v:{variant:'datestamp', font:3, weight:'700', size:50, color:'#ffa63a', shadow:true, bg:'#000000', bgAlpha:0, radius:0, pos:8}},
+  {id:'card', n:'雜誌卡片', hint:'白色卡片、襯線字、細分隔線', v:{variant:'card', font:2, weight:'600', size:52, color:'#1c1c1c', shadow:false, bg:'#ffffff', bgAlpha:88, radius:8}},
+  {id:'bar', n:'字幕條', hint:'整排橫跨畫面的半透明色帶', v:{variant:'bar', font:0, weight:'600', size:48, color:'#ffffff', shadow:false, bg:'#000000', bgAlpha:55, radius:0, pos:7}},
+  {id:'outline', n:'描邊粗體', hint:'大字加黑色描邊，任何背景都清楚', v:{variant:'outline', font:8, weight:'700', size:64, color:'#ffffff', shadow:false, bg:'#000000', bgAlpha:0, radius:0}},
+  {id:'ticket', n:'旅行票券', hint:'虛線邊框、等寬字母間距，票根感', v:{variant:'ticket', font:3, weight:'600', size:46, color:'#ffffff', shadow:false, bg:'#000000', bgAlpha:30, radius:6}},
+  {id:'hand', n:'手寫便條', hint:'手寫字體、米白色，溫度感', v:{variant:'plain', font:4, weight:'600', size:72, color:'#fff8e1', shadow:true, bg:'#000000', bgAlpha:0, radius:0}},
+  {id:'tape', n:'紙膠帶', hint:'微微歪斜的黃色紙膠帶上寫字', v:{variant:'tape', font:6, weight:'600', size:50, color:'#2b2b2b', shadow:false, bg:'#fff3b0', bgAlpha:92, radius:2}},
+];
+function applyLabelPreset(id){ const p=LABEL_PRESETS.find(x=>x.id===id); if (!p) return; Object.assign(state.style, p.v); state.style.preset=id; }
+// Country flags for the place label (regional-indicator emoji from an ISO 3166-1 alpha-2 code)
+const FLAGS=[['TW','台灣'],['JP','日本'],['KR','韓國'],['TH','泰國'],['VN','越南'],['SG','新加坡'],['MY','馬來西亞'],['ID','印尼'],['PH','菲律賓'],['HK','香港'],['MO','澳門'],['CN','中國'],['US','美國'],['CA','加拿大'],['GB','英國'],['FR','法國'],['DE','德國'],['IT','義大利'],['ES','西班牙'],['PT','葡萄牙'],['NL','荷蘭'],['CH','瑞士'],['AT','奧地利'],['CZ','捷克'],['GR','希臘'],['TR','土耳其'],['AU','澳洲'],['NZ','紐西蘭'],['AE','阿聯'],['IN','印度'],['MV','馬爾地夫'],['IS','冰島'],['NO','挪威'],['SE','瑞典'],['FI','芬蘭'],['DK','丹麥'],['MX','墨西哥'],['BR','巴西'],['EG','埃及'],['ZA','南非']];
+function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
+const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, setBitrate:!isIOS, bitrate:'10000000', fps:'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
-try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style) Object.assign(state.style, saved.style); if (saved.output) Object.assign(state.output, saved.output); }catch(e){}
+try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output) Object.assign(state.output, saved.output); }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
 function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
 let clipSeq=0;
@@ -689,7 +732,7 @@ async function addFiles(files){
     if (!kind){ toast(`略過不支援的檔案：${file.name}`); continue; }
     const clip={ id:'c'+(++clipSeq), file, kind, name:file.name, url:URL.createObjectURL(file), duration: kind==='image' ? +state.output.photoDur : 0, start:0, end:0, w:0, h:0, thumb:null,
       meta, time: meta.time, timeSource: meta.timeSource, gps: meta.gps, gpsSource: meta.gpsSource,
-      label:{ enabled: state.style.defaultOn, timeMode:'auto', timeText:'', place:'' }, ready:false, err:null };
+      label:{ enabled: state.style.defaultOn, timeMode:'auto', timeText:'', place:'', flag:'' }, ready:false, err:null };
     if (clip.kind==='image') clip.end=clip.duration;
     state.clips.push(clip); added.push(clip);
   }
@@ -736,17 +779,18 @@ function makeThumbFromSource(src, sw, sh){
 function clipEpoch(c){ const e=wallToEpoch(c.time); return e==null?Infinity:e; }
 function sortClips(){ state.clips.sort((a,b)=>clipEpoch(a)-clipEpoch(b)); }
 function clipLen(c){ return c.kind==='image' ? c.duration : Math.max(0, c.end-c.start); }
-function totalLen(){ return state.clips.reduce((s,c)=>s+clipLen(c),0); }
+function introLen(){ return (state.style.intro&&state.style.intro.on&&state.clips.length) ? (+state.style.intro.dur||2.5) : 0; }
+function totalLen(){ return state.clips.reduce((s,c)=>s+clipLen(c),0) + introLen(); }
 function updateSummary(){
   $('#clipSummary').textContent = state.clips.length ? `${state.clips.length} 個素材 · 共 ${fmtDur(totalLen())}` : '尚未加入素材';
-  $('#exTotal').textContent = `${Math.round(totalLen())} 秒 · ${state.clips.length} 個素材 · ${state.clips.filter(c=>c.label.enabled).length} 個有標籤`;
-  $('#btnExport').disabled = !state.clips.length || state.exporting;
+  $('#exTotal').textContent = `${Math.round(totalLen())} 秒 · ${state.clips.length} 個素材 · ${state.clips.filter(c=>c.label.enabled).length} 個有標籤${introLen()?' · 含片頭 '+introLen()+' 秒':''}`;
+  $('#btnExport').disabled = !state.clips.length || state.exporting; const bp=$('#btnPreview'); if (bp) bp.disabled = !state.clips.length || state.exporting;
 }
 function labelLines(clip, st=state.style){
   const pattern = st.timeFormat==='custom' ? st.customPattern : st.timeFormat;
   const timeText = clip.label.timeMode==='manual' ? clip.label.timeText : formatTime(clip.time, pattern);
   let place = clip.label.place || '';
-  if (place && st.pin) place='📍 '+place;
+  if (place){ const ic=st.placeIcon || (st.pin?'pin':'none'); const fl=flagEmoji(clip.label.flag); const pre=[]; if ((ic==='flag'||ic==='flagpin') && fl) pre.push(fl); if (ic==='pin'||ic==='flagpin'||(ic==='flag'&&!fl)) pre.push('📍'); if (pre.length) place=pre.join(' ')+' '+place; }
   const lines=[];
   switch(st.layout){
     case 'time-place': if (timeText) lines.push({text:timeText, scale:1}); if (place) lines.push({text:place, scale:.72}); break;
@@ -777,20 +821,60 @@ function roundRectPath(ctx,x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); c
 function hexToRgba(hex, a){ const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex||'#000000'); if(!m) return `rgba(0,0,0,${a})`; return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`; }
 function drawLabel(ctx, W, H, lines, st=state.style){
   if (!lines || !lines.length) return;
-  const k=W/1080; const base=st.size*k; const font=FONTS[st.font]||FONTS[0];
-  const pad=base*0.42, gap=base*0.18, radius=st.radius*k;
-  const measured=lines.map(l=>{ const px=base*l.scale; ctx.font=`${st.weight} ${px}px ${font.v}`; return {text:l.text, px, w:ctx.measureText(l.text).width, lh:px*1.2}; });
-  const bw=Math.min(W*0.92, Math.max(...measured.map(m=>m.w))+pad*2); const bh=measured.reduce((s,m)=>s+m.lh,0)+gap*(measured.length-1)+pad*1.4;
-  const col=st.pos%3, row=Math.floor(st.pos/3); const mx=W*st.mx/100, my=H*st.my/100;
-  const x = col===0 ? mx : col===1 ? (W-bw)/2 : W-mx-bw;
+  const k=W/1080; const base=st.size*k; const font=FONTS[st.font]||FONTS[0]; const variant=st.variant||'plain';
+  const ls = (variant==='ticket'||variant==='datestamp') ? base*0.08 : 0; // letter spacing (Safari 17+/Chrome 99+; ignored elsewhere)
+  const setFont=(px)=>{ ctx.font=`${st.weight} ${px}px ${font.v}`; try{ ctx.letterSpacing=ls?`${ls}px`:'0px'; }catch(e){} };
+  const pad=base*(variant==='card'?0.55:0.42), gap=base*(variant==='card'?0.3:0.18), radius=st.radius*k;
+  const measured=lines.map(l=>{ const px=base*l.scale; setFont(px); return {text:l.text, px, w:ctx.measureText(l.text).width+ls*Math.max(0,l.text.length-1), lh:px*1.2}; });
+  let bw=Math.min(W*0.92, Math.max(...measured.map(m=>m.w))+pad*2); const bh=measured.reduce((s,m)=>s+m.lh,0)+gap*(measured.length-1)+pad*1.4;
+  let col=st.pos%3, row=Math.floor(st.pos/3); const mx=W*st.mx/100, my=H*st.my/100;
+  if (variant==='bar'){ col=1; bw=W; }
+  const x = variant==='bar' ? 0 : col===0 ? mx : col===1 ? (W-bw)/2 : W-mx-bw;
   const y = row===0 ? my : row===1 ? (H-bh)/2 : H-my-bh;
   ctx.save();
-  if (st.bgAlpha>0){ ctx.fillStyle=hexToRgba(st.bg, st.bgAlpha/100); roundRectPath(ctx,x,y,bw,bh,radius); ctx.fill(); }
+  if (variant==='tape'){ ctx.translate(x+bw/2, y+bh/2); ctx.rotate(-2.2*Math.PI/180); ctx.translate(-(x+bw/2), -(y+bh/2)); }
+  // background
+  if (st.bgAlpha>0){
+    ctx.fillStyle=hexToRgba(st.bg, st.bgAlpha/100);
+    if (variant==='bar'){ ctx.fillRect(0,y,W,bh); }
+    else if (variant==='tape'){ const ex=base*0.25; ctx.beginPath(); ctx.moveTo(x-ex,y); ctx.lineTo(x+bw+ex,y+base*0.04); ctx.lineTo(x+bw+ex*0.6,y+bh); ctx.lineTo(x-ex*0.7,y+bh-base*0.03); ctx.closePath(); ctx.fill(); }
+    else { roundRectPath(ctx,x,y,bw,bh,radius); ctx.fill(); }
+    if (variant==='ticket'){ ctx.save(); ctx.strokeStyle=hexToRgba(st.color,.85); ctx.lineWidth=Math.max(1.5,base*0.045); ctx.setLineDash([base*0.18, base*0.12]); roundRectPath(ctx,x+base*0.16,y+base*0.16,bw-base*0.32,bh-base*0.32,Math.max(0,radius-base*0.1)); ctx.stroke(); ctx.restore(); }
+  } else if (variant==='ticket'){ ctx.save(); ctx.strokeStyle=hexToRgba(st.color,.85); ctx.lineWidth=Math.max(1.5,base*0.045); ctx.setLineDash([base*0.18, base*0.12]); roundRectPath(ctx,x,y,bw,bh,radius); ctx.stroke(); ctx.restore(); }
+  // text
   ctx.fillStyle=st.color; ctx.textBaseline='middle'; ctx.textAlign = col===0?'left':col===1?'center':'right';
-  if (st.shadow){ ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=base*0.18; ctx.shadowOffsetY=base*0.04; }
+  if (st.shadow){ if (variant==='datestamp'){ ctx.shadowColor=hexToRgba(st.color,.9); ctx.shadowBlur=base*0.45; ctx.shadowOffsetY=0; } else { ctx.shadowColor='rgba(0,0,0,.55)'; ctx.shadowBlur=base*0.18; ctx.shadowOffsetY=base*0.04; } }
   const tx = col===0 ? x+pad : col===1 ? x+bw/2 : x+bw-pad;
   let cy=y+pad*0.7;
-  for (const m of measured){ ctx.font=`${st.weight} ${m.px}px ${font.v}`; const maxW=bw-pad*2; let text=m.text; while (ctx.measureText(text).width>maxW && text.length>1) text=text.slice(0,-2)+'…'; ctx.fillText(text, tx, cy+m.lh/2); cy+=m.lh+gap; }
+  measured.forEach((m,idx)=>{
+    setFont(m.px); const maxW=bw-pad*2; let text=m.text; while (ctx.measureText(text).width>maxW && text.length>1) text=text.slice(0,-2)+'…';
+    const ty=cy+m.lh/2;
+    if (variant==='outline'){ ctx.save(); ctx.shadowColor='transparent'; ctx.lineJoin='round'; ctx.lineWidth=Math.max(2, m.px*0.14); ctx.strokeStyle='rgba(0,0,0,.9)'; ctx.strokeText(text, tx, ty); ctx.restore(); }
+    if (variant==='datestamp'){ ctx.fillText(text, tx, ty); } // second pass thickens the glow
+    ctx.fillText(text, tx, ty);
+    if (variant==='card' && idx<measured.length-1){ ctx.save(); ctx.shadowColor='transparent'; ctx.fillStyle=hexToRgba(st.color,.35); const lw=Math.min(bw-pad*2, Math.max(m.w*0.6, base*1.2)); const lx = col===0 ? tx : col===1 ? tx-lw/2 : tx-lw; ctx.fillRect(lx, cy+m.lh+gap/2-1, lw, Math.max(1.5,base*0.03)); ctx.restore(); }
+    cy+=m.lh+gap;
+  });
+  ctx.restore();
+}
+/* ===== Intro title card ===== */
+function introAutoSub(){
+  const first=state.clips.find(c=>c.time); const last=[...state.clips].reverse().find(c=>c.time);
+  let d=''; if (first){ const a=first.time; d=`${a.y}.${pad2(a.mo)}.${pad2(a.d)}`; if (last && last!==first){ const b=last.time; if (b.y!==a.y||b.mo!==a.mo||b.d!==a.d) d+=` – ${b.y!==a.y?b.y+'.':''}${pad2(b.mo)}.${pad2(b.d)}`; } }
+  const pc=state.clips.find(c=>c.label.place); const place=pc ? (flagEmoji(pc.label.flag)?flagEmoji(pc.label.flag)+' ':'')+pc.label.place : '';
+  return [d, place].filter(Boolean).join('  ·  ');
+}
+function introTexts(st=state.style){ const it=st.intro||{}; const title=(it.title||'').trim() || (introAutoSub().split('  ·  ')[1] || 'Travel'); const sub = it.sub==='none' ? '' : it.sub==='custom' ? (it.subText||'') : introAutoSub(); return {title, sub}; }
+// Draws the intro text onto a transparent canvas (composited over a blurred, darkened first frame). alpha animates the text in.
+function drawIntro(ctx, W, H, st, alpha){
+  ctx.clearRect(0,0,W,H); const {title, sub}=introTexts(st); const it=st.intro||{}; const k=W/1080; const font=FONTS[st.font]||FONTS[0];
+  const tpx=Math.round(W*0.085*((+it.size||100)/100)); const spx=Math.round(tpx*0.4);
+  const col=it.color||'#ffffff'; ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,alpha)); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=col;
+  ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=tpx*0.18; ctx.shadowOffsetY=tpx*0.03;
+  const rise=(1-Math.max(0,Math.min(1,alpha)))*H*0.02; const cy=H*0.46+rise;
+  const fit=(text,px,maxW)=>{ ctx.font=`700 ${px}px ${font.v}`; let t=text; while (ctx.measureText(t).width>maxW && t.length>1) t=t.slice(0,-2)+'…'; return t; };
+  const t1=fit(title,tpx,W*0.86); ctx.font=`700 ${tpx}px ${font.v}`; ctx.fillText(t1, W/2, cy-(sub?spx*0.9:0));
+  if (sub){ ctx.save(); ctx.shadowColor='transparent'; ctx.fillStyle=hexToRgba(col,.55); ctx.fillRect(W/2-W*0.06, cy+tpx*0.62, W*0.12, Math.max(1.5,2*k)); ctx.restore(); const t2=fit(sub,spx,W*0.86); ctx.font=`500 ${spx}px ${font.v}`; ctx.fillText(t2, W/2, cy+tpx*0.62+spx*1.3); }
   ctx.restore();
 }
 /* ===== Film-look grading (WebGL, applied to the media layer only; labels stay clean) ===== */
@@ -811,7 +895,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 v;uniform sampler2D t;uniform vec2 res;
-uniform float sat,con,expo,temp,tint,fade,split,grain,vig,bw,mixv,seed,mul;uniform vec3 sh,hi;
+uniform float sat,con,expo,temp,tint,fade,split,grain,vig,bw,mixv,seed,mul,alpha;uniform vec3 sh,hi;
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec4 o=texture2D(t,v); vec3 c=o.rgb*expo;
@@ -825,10 +909,10 @@ void main(){
   float n=hash(floor(gl_FragCoord.xy*0.5)+seed); c+=(n-0.5)*grain*(1.0-l*0.6);
   vec2 p=gl_FragCoord.xy/res; float d=distance(p,vec2(0.5)); c*=1.0-vig*smoothstep(0.35,0.9,d);
   c=clamp(c,0.0,1.0);
-  gl_FragColor=vec4(mix(o.rgb,c,mixv)*mul,o.a);
+  gl_FragColor=vec4(mix(o.rgb,c,mixv)*mul*alpha,o.a*alpha);
 }`;
 // grade = the WebGL renderer: media (fit/crop, optional blurred backdrop) -> film grading -> label overlay. Falls back to canvas 2D if WebGL is unavailable.
-const grade={gl:null,canvas:null,failed:false,u:{},texMedia:null,texLabel:null,texBlur:null,fbo:null,mediaKey:'',label:{key:'',c:null},frame:0,BW:36,BH:64};
+const grade={gl:null,canvas:null,failed:false,u:{},texMedia:null,texLabel:null,texBlur:null,texOverlay:null,texPrev:null,fbo:null,mediaKey:'',label:{key:'',c:null},overlayKey:'',hasPrev:false,frame:0,BW:36,BH:64};
 function gradeInit(){
   if (grade.gl) return true; if (grade.failed) return false;
   try{
@@ -837,11 +921,11 @@ function gradeInit(){
     const prog=gl.createProgram(); gl.attachShader(prog,mk(gl.VERTEX_SHADER,GRADE_VS)); gl.attachShader(prog,mk(gl.FRAGMENT_SHADER,GRADE_FS)); gl.linkProgram(prog); if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog)); gl.useProgram(prog);
     const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW); const loc=gl.getAttribLocation(prog,'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
     const mkTex=()=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR); return t; };
-    grade.texMedia=mkTex(); grade.texLabel=mkTex(); grade.texBlur=mkTex();
+    grade.texMedia=mkTex(); grade.texLabel=mkTex(); grade.texBlur=mkTex(); grade.texOverlay=mkTex(); grade.texPrev=mkTex();
     gl.bindTexture(gl.TEXTURE_2D,grade.texBlur); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,grade.BW,grade.BH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
     grade.fbo=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,grade.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,grade.texBlur,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.uniform1i(gl.getUniformLocation(prog,'t'),0);
-    for (const u of ['sat','con','expo','temp','tint','fade','split','grain','vig','bw','mixv','seed','mul','sh','hi','sc','res']) grade.u[u]=gl.getUniformLocation(prog,u);
+    for (const u of ['sat','con','expo','temp','tint','fade','split','grain','vig','bw','mixv','seed','mul','alpha','sh','hi','sc','res']) grade.u[u]=gl.getUniformLocation(prog,u);
     c.addEventListener('webglcontextlost',(e)=>{ e.preventDefault(); grade.gl=null; },false);
     grade.gl=gl; grade.canvas=c; return true;
   }catch(e){ console.warn('webgl init failed', e); grade.failed=true; return false; }
@@ -852,45 +936,75 @@ function gradeUniforms(q, f, o){
   if (q){ gl.uniform1f(u.sat,q.sat); gl.uniform1f(u.con,q.con); gl.uniform1f(u.expo,q.exp); gl.uniform1f(u.temp,q.temp); gl.uniform1f(u.tint,q.tint); gl.uniform1f(u.fade,q.fade); gl.uniform1f(u.split,q.split); gl.uniform1f(u.bw,q.bw);
     gl.uniform1f(u.grain, o.grain ? q.grain*(f.grain/50) : 0); gl.uniform1f(u.vig, o.vig ? q.vig*(f.vig/50) : 0); gl.uniform1f(u.mixv,f.strength/100); gl.uniform3fv(u.sh,q.sh); gl.uniform3fv(u.hi,q.hi); }
   else { gl.uniform1f(u.mixv,0); gl.uniform1f(u.grain,0); gl.uniform1f(u.vig,0); }
-  gl.uniform1f(u.mul, o.mul==null?1:o.mul); gl.uniform1f(u.seed, Math.random()*1000); gl.uniform2f(u.sc, o.sx==null?1:o.sx, o.sy==null?1:o.sy); gl.uniform2f(u.res, o.rw, o.rh);
+  gl.uniform1f(u.mul, o.mul==null?1:o.mul); gl.uniform1f(u.alpha, o.alpha==null?1:o.alpha); gl.uniform1f(u.seed, Math.random()*1000); gl.uniform2f(u.sc, o.sx==null?1:o.sx, o.sy==null?1:o.sy); gl.uniform2f(u.res, o.rw, o.rh);
 }
 function gradeUpload(tex, src, premult){ const gl=grade.gl; gl.bindTexture(gl.TEXTURE_2D,tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!premult); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src); }
-function styleKey(st){ return [st.font,st.weight,st.size,st.color,st.shadow,st.bg,st.bgAlpha,st.radius,st.pos,st.mx,st.my].join('|'); }
+function styleKey(st){ return [st.variant,st.font,st.weight,st.size,st.color,st.shadow,st.bg,st.bgAlpha,st.radius,st.pos,st.mx,st.my].join('|'); }
 // Render one frame into grade.canvas. key: cache key for a static source (photo) so it is uploaded once; null for video (uploaded every frame).
-function glRender(W,H,src,sw,sh,fit,lines,st,key){
-  const gl=grade.gl, c=grade.canvas; if (c.width!==W||c.height!==H){ c.width=W; c.height=H; grade.label.key=''; }
+// opts: mul (0..1 brightness, dip-to-black fades), bgOnly (blurred darkened backdrop only; intro card), overlay {canvas,key} (extra layer, e.g. intro text),
+//       prevAlpha (0..1: blend the snapshot of the previous clip's last frame on top; crossfade)
+function glRender(W,H,src,sw,sh,fit,lines,st,key,opts){
+  opts=opts||{}; const mul=opts.mul==null?1:opts.mul;
+  const gl=grade.gl, c=grade.canvas; if (c.width!==W||c.height!==H){ c.width=W; c.height=H; grade.label.key=''; grade.overlayKey=''; grade.hasPrev=false; }
   const q=activePreset(st) ? activePreset(st).p : null; const f=st.filter||{strength:100,grain:50,vig:50};
   gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   let haveMedia=false;
   if (src && sw && sh){ try{ if (!(key && grade.mediaKey===key)){ gradeUpload(grade.texMedia, src, false); grade.mediaKey=key||''; } haveMedia=true; }catch(e){ grade.mediaKey=''; } }
-  if (haveMedia && fit==='blur'){
+  const blurBg = haveMedia && (fit==='blur' || opts.bgOnly);
+  if (blurBg){
     gl.bindFramebuffer(gl.FRAMEBUFFER,grade.fbo); gl.viewport(0,0,grade.BW,grade.BH); gl.bindTexture(gl.TEXTURE_2D,grade.texMedia);
     const s=Math.max(grade.BW/sw, grade.BH/sh); gradeUniforms(q,f,{grain:false,vig:false,sx:sw*s/grade.BW,sy:sh*s/grade.BH,rw:grade.BW,rh:grade.BH}); gl.drawArrays(gl.TRIANGLES,0,6);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.bindTexture(gl.TEXTURE_2D,grade.texBlur); gradeUniforms(null,f,{mul:0.72,rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6);
+    gl.bindTexture(gl.TEXTURE_2D,grade.texBlur); gradeUniforms(null,f,{mul:(opts.bgOnly?0.42:0.72)*mul,rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6);
   } else { gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); }
-  if (haveMedia){ const s = fit==='cover' ? Math.max(W/sw,H/sh) : Math.min(W/sw,H/sh); gl.bindTexture(gl.TEXTURE_2D,grade.texMedia); gradeUniforms(q,f,{grain:true,vig:true,sx:sw*s/W,sy:sh*s/H,rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6); }
+  if (haveMedia && !opts.bgOnly){ const s = fit==='cover' ? Math.max(W/sw,H/sh) : Math.min(W/sw,H/sh); gl.bindTexture(gl.TEXTURE_2D,grade.texMedia); gradeUniforms(q,f,{grain:true,vig:true,sx:sw*s/W,sy:sh*s/H,rw:W,rh:H,mul}); gl.drawArrays(gl.TRIANGLES,0,6); }
   if (lines && lines.length){
     const lk=W+'x'+H+'|'+JSON.stringify(lines)+'|'+styleKey(st);
     if (grade.label.key!==lk){ let lc=grade.label.c; if (!lc){ lc=document.createElement('canvas'); grade.label.c=lc; } if (lc.width!==W||lc.height!==H){ lc.width=W; lc.height=H; } const lctx=lc.getContext('2d'); lctx.clearRect(0,0,W,H); drawLabel(lctx,W,H,lines,st); gradeUpload(grade.texLabel, lc, true); grade.label.key=lk; }
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D,grade.texLabel); gradeUniforms(null,f,{rw:W,rh:H}); gl.drawArrays(gl.TRIANGLES,0,6); gl.disable(gl.BLEND);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D,grade.texLabel); gradeUniforms(null,f,{rw:W,rh:H,mul}); gl.drawArrays(gl.TRIANGLES,0,6); gl.disable(gl.BLEND);
+  }
+  if (opts.overlay && opts.overlay.canvas){
+    if (grade.overlayKey!==opts.overlay.key){ gradeUpload(grade.texOverlay, opts.overlay.canvas, true); grade.overlayKey=opts.overlay.key||''; }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D,grade.texOverlay); gradeUniforms(null,f,{rw:W,rh:H,mul}); gl.drawArrays(gl.TRIANGLES,0,6); gl.disable(gl.BLEND);
+  }
+  if (opts.prevAlpha>0 && grade.hasPrev){
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindTexture(gl.TEXTURE_2D,grade.texPrev); gradeUniforms(null,f,{rw:W,rh:H,alpha:Math.min(1,opts.prevAlpha)}); gl.drawArrays(gl.TRIANGLES,0,6); gl.disable(gl.BLEND);
   }
   // 2x2 px alternating dither in the corner: keeps captureStream emitting frames for static photos (invisible)
   grade.frame++; gl.enable(gl.SCISSOR_TEST); gl.scissor(0,0,2,2); gl.clearColor(grade.frame%2?0:1/255,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
 }
+// Copy the current frame (whatever is on the canvas) into texPrev so the next clip can crossfade from it.
+function glSnapshot(){ const gl=grade.gl; if (!gl) return; const c=grade.canvas; gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.bindTexture(gl.TEXTURE_2D,grade.texPrev); gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,c.width,c.height,0); grade.hasPrev=true; } // RGB: the canvas was created with alpha:false
+// Canvas-2D equivalent of glRender (no film grading).
+const snap2d={c:null};
+function render2d(ctx,W,H,src,sw,sh,fit,lines,st,opts){
+  opts=opts||{}; const mul=opts.mul==null?1:opts.mul;
+  if (opts.bgOnly){ drawMedia(ctx,W,H,src,sw,sh,'blur'); ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fillRect(0,0,W,H); } else drawMedia(ctx,W,H,src,sw,sh,fit);
+  if (lines && lines.length) drawLabel(ctx,W,H,lines,st);
+  if (opts.overlay && opts.overlay.canvas) ctx.drawImage(opts.overlay.canvas,0,0,W,H);
+  if (mul<1){ ctx.fillStyle=`rgba(0,0,0,${1-mul})`; ctx.fillRect(0,0,W,H); }
+  if (opts.prevAlpha>0 && snap2d.c){ ctx.save(); ctx.globalAlpha=Math.min(1,opts.prevAlpha); ctx.drawImage(snap2d.c,0,0,W,H); ctx.restore(); }
+}
+function snapshot2d(srcCanvas){ if (!snap2d.c) snap2d.c=document.createElement('canvas'); const c=snap2d.c; if (c.width!==srcCanvas.width||c.height!==srcCanvas.height){ c.width=srcCanvas.width; c.height=srcCanvas.height; } c.getContext('2d').drawImage(srcCanvas,0,0); }
 // Render into a 2D canvas (previews): via WebGL when available, otherwise plain canvas drawing (no filter).
-function renderFrameTo(ctx2d,W,H,src,sw,sh,fit,lines,key){
-  if (!state.exporting && gradeInit()){ glRender(W,H,src,sw,sh,fit,lines,state.style,key); ctx2d.drawImage(grade.canvas,0,0,W,H); return; }
-  drawMedia(ctx2d,W,H,src,sw,sh,fit); if (lines && lines.length) drawLabel(ctx2d,W,H,lines);
+function renderFrameTo(ctx2d,W,H,src,sw,sh,fit,lines,key,opts){
+  if (!state.exporting && gradeInit()){ glRender(W,H,src,sw,sh,fit,lines,state.style,key,opts); ctx2d.drawImage(grade.canvas,0,0,W,H); return; }
+  render2d(ctx2d,W,H,src,sw,sh,fit,lines,state.style,opts);
 }
 function drawPlaceholder(ctx, W, H){
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#2b3a67'); g.addColorStop(.6,'#7a4c74'); g.addColorStop(1,'#f08a5d'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(W*0.75,H*0.22,W*0.14,0,Math.PI*2); ctx.fill();
 }
+let introPreviewUntil=0, introC=null;
+function introOverlay(W,H,alpha,st=state.style){ if (!introC) introC=document.createElement('canvas'); if (introC.width!==W||introC.height!==H){ introC.width=W; introC.height=H; } drawIntro(introC.getContext('2d'),W,H,st,alpha); return introC; }
 function renderStylePreview(){
   const c=$('#stylePreview'); const ctx=c.getContext('2d'); const W=c.width,H=c.height;
   if (state.exporting) return;
   const clip=state.clips.find(x=>x.ready && (x.img || x.thumb));
+  const showIntro = state.style.intro.on && performance.now()<introPreviewUntil;
+  const introOpts = showIntro ? {bgOnly:true, overlay:{canvas:introOverlay(W,H,1), key:'intro:'+Math.random()}} : null;
+  if (showIntro){ const src = clip&&clip.img ? clip.img : grade.placeholder || null; if (src){ renderFrameTo(ctx,W,H,src,src.width,src.height,'blur',null,'introbg:'+(clip?clip.id:'ph'),introOpts); $('#stylePreviewHint').textContent='預覽：片頭標題卡'; return; } }
+  $('#stylePreviewHint').textContent='預覽：使用第一個素材（或範例畫面）';
   const lines = clip ? labelLines(clip) : labelLines({label:{enabled:true,timeMode:'auto',place:'Hsinchu, Taiwan'}, time:SAMPLE_TIME});
   if (clip && clip.img){ renderFrameTo(ctx,W,H,clip.img,clip.w,clip.h,state.output.fit,lines,'clip:'+clip.id); return; }
   if (clip && clip.thumb){ const img=new Image(); img.onload=()=>{ renderFrameTo(ctx,W,H,img,img.width,img.height,'cover',lines,'thumb:'+clip.id); }; img.src=clip.thumb; return; }
@@ -910,7 +1024,7 @@ function renderClips(){
     <div class="info">
       <div class="t ellip">${c.time ? esc(timeStr(c)) : '<span class="tag warn">無拍攝時間</span>'}</div>
       <div class="ellip">${c.gps ? `<span class="tag ok">GPS</span>${esc(c.gps.lat.toFixed(4))}, ${esc(c.gps.lon.toFixed(4))}` : '<span class="tag">無 GPS</span>'}</div>
-      <div class="ellip muted">${c.label.place ? '📍 '+esc(c.label.place) : (c.label.enabled ? '<span class="small">未填地點</span>' : '')}</div>
+      <div class="ellip muted">${c.label.place ? (flagEmoji(c.label.flag)||'📍')+' '+esc(c.label.place) : (c.label.enabled ? '<span class="small">未填地點</span>' : '')}</div>
       <div class="ellip small">${esc(c.name)}${c.err?` <span class="tag bad">讀取失敗</span>`:''}${!c.ready?' <span class="tag">載入中…</span>':''}</div>
       <div class="row" style="gap:8px;margin-top:2px"><span class="small">標籤</span><label class="switch" style="transform:scale(.8);transform-origin:left center"><input type="checkbox" data-act="label" ${c.label.enabled?'checked':''}><i></i></label></div>
     </div>
@@ -975,7 +1089,10 @@ function openEditor(id){
           <select id="edTimeMode"><option value="auto" ${c.label.timeMode==='auto'?'selected':''}>依樣式格式自動產生</option><option value="manual" ${c.label.timeMode==='manual'?'selected':''}>手動輸入文字</option></select></label>
         <label class="field ${c.label.timeMode==='manual'?'':'hidden'}" id="edTimeTextField"><span>手動時間文字</span><input type="text" id="edTimeText" value="${esc(c.label.timeText)}" placeholder="例如 Day 2 · 10:32 AM"></label>
         <div class="muted">GPS：${gpsStr}</div>
-        <label class="field"><span>地點文字</span><input type="text" id="edPlace" value="${esc(c.label.place)}" placeholder="例如 九份老街" autocomplete="off"></label>
+        <div class="row" style="gap:10px">
+          <label class="field grow"><span>地點文字</span><input type="text" id="edPlace" value="${esc(c.label.place)}" placeholder="例如 九份老街" autocomplete="off"></label>
+          <label class="field" style="width:38%"><span>國旗</span><select id="edFlag"><option value="">無</option>${FLAGS.map(([cc,nm])=>`<option value="${cc}" ${c.label.flag===cc?'selected':''}>${flagEmoji(cc)} ${esc(nm)}</option>`).join('')}</select></label>
+        </div>
         <div class="row wrap" style="gap:8px">
           <button class="btn sm" id="edGeo" ${c.gps?'':'disabled'}>🌐 用座標查地名（需連網）</button>
           ${c.gps?`<a class="btn sm" href="https://www.google.com/maps/search/?api=1&query=${c.gps.lat},${c.gps.lon}" target="_blank" rel="noopener">🗺 在地圖開啟</a>`:''}
@@ -1013,8 +1130,9 @@ function openEditor(id){
   $('#edTimeMode').addEventListener('change', (e)=>{ c.label.timeMode=e.target.value; $('#edTimeTextField').classList.toggle('hidden', c.label.timeMode!=='manual'); draw(); });
   $('#edTimeText').addEventListener('input', (e)=>{ c.label.timeText=e.target.value; draw(); });
   $('#edPlace').addEventListener('input', (e)=>{ c.label.place=e.target.value; draw(); });
-  $('#edApplyPlaceAll').addEventListener('click', ()=>{ for (const o of state.clips) o.label.place=c.label.place; toast('已套用地點到全部素材'); });
-  $('#edGeo').addEventListener('click', ()=>reverseGeocode(c, (names)=>{ const box=$('#edGeoChips'); box.innerHTML=names.map(n=>`<button class="chip">${esc(n)}</button>`).join(''); $$('.chip',box).forEach(ch=>ch.addEventListener('click', ()=>{ c.label.place=ch.textContent; $('#edPlace').value=c.label.place; draw(); })); }));
+  $('#edFlag').addEventListener('change', (e)=>{ c.label.flag=e.target.value; draw(); });
+  $('#edApplyPlaceAll').addEventListener('click', ()=>{ for (const o of state.clips){ o.label.place=c.label.place; o.label.flag=c.label.flag; } toast('已套用地點與國旗到全部素材'); });
+  $('#edGeo').addEventListener('click', ()=>reverseGeocode(c, (names, cc)=>{ if (cc && !c.label.flag){ c.label.flag=cc; $('#edFlag').value=cc; } const box=$('#edGeoChips'); box.innerHTML=names.map(n=>`<button class="chip">${esc(n)}</button>`).join(''); $$('.chip',box).forEach(ch=>ch.addEventListener('click', ()=>{ c.label.place=ch.textContent; $('#edPlace').value=c.label.place; draw(); })); }));
   $('#edDelete').addEventListener('click', ()=>{ closeSheet(); const i=state.clips.findIndex(x=>x.id===id); if (i>=0){ state.clips.splice(i,1); renderClips(); renderStylePreview(); } });
   $('#edDone').addEventListener('click', closeSheet);
   editorCleanup=()=>{ playing=false; if (raf) cancelAnimationFrame(raf); try{ pv.pause(); pv.removeAttribute('src'); pv.load(); }catch(e){} pv.muted=true; renderClips(); renderStylePreview(); };
@@ -1031,7 +1149,7 @@ async function reverseGeocode(clip, cb){
     push(a.neighbourhood||a.quarter||a.suburb||a.village||a.hamlet||a.town); push(a.city_district||a.district||a.county); push(a.city||a.state||a.province); push(a.country);
     const city=a.city||a.town||a.county||a.state; const spot=j.name||a.tourism||a.amenity||a.suburb||a.village||a.town; if (spot&&city&&spot!==city) names.unshift(`${spot}, ${city}`);
     if (!names.length) names.push(j.display_name||'');
-    cb(names.filter(Boolean).slice(0,7));
+    cb(names.filter(Boolean).slice(0,7), (a.country_code||'').toUpperCase());
   }catch(e){ toast(inArtifact ? '此環境不允許連網查詢，請手動輸入地點' : '查詢失敗：'+e.message, 3500); }
 }
 
@@ -1044,12 +1162,20 @@ function initStyleUI(){
   const ff=$('#stFont'); ff.innerHTML=FONTS.map((f,i)=>`<option value="${i}" style="font-family:${esc(f.v)}">${esc(f.n)}</option>`).join('');
   const pg=$('#posGrid'); pg.innerHTML=Array.from({length:9},(_,i)=>`<button data-pos="${i}" aria-label="位置 ${i}"></button>`).join('');
   const fc=$('#filterChips'); fc.innerHTML=FILM_PRESETS.map(p=>`<button class="chip" data-f="${p.id}">${esc(p.n)}</button>`).join('');
+  const pc=$('#presetChips'); pc.innerHTML=LABEL_PRESETS.map(p=>`<button class="chip" data-p="${p.id}">${esc(p.n)}</button>`).join('')+'<button class="chip" data-p="custom">自訂</button>';
+  pc.addEventListener('click',(e)=>{ const b=e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p==='custom'){ st.preset='custom'; } else applyLabelPreset(b.dataset.p); sync(); });
+  const showIntroPreview=()=>{ introPreviewUntil=performance.now()+2500; setTimeout(()=>{ if (performance.now()>=introPreviewUntil) renderStylePreview(); }, 2600); };
+  const bindI=(sel,key,ev='input',conv=(v)=>v)=>{ $(sel).addEventListener(ev,(e)=>{ st.intro[key]=conv(e.target.type==='checkbox'?e.target.checked:e.target.value); showIntroPreview(); sync(); }); };
+  bindI('#inOn','on','change'); bindI('#inTitle','title'); bindI('#inSub','sub','change'); bindI('#inSubText','subText'); bindI('#inDur','dur','change'); bindI('#inSize','size','input',Number); bindI('#inColor','color');
   fc.addEventListener('click',(e)=>{ const b=e.target.closest('[data-f]'); if (!b) return; st.filter.preset=b.dataset.f; sync(); });
   const bindF=(sel,key)=>{ $(sel).addEventListener('input',(e)=>{ st.filter[key]=+e.target.value; sync(); }); }; bindF('#flStrength','strength'); bindF('#flGrain','grain'); bindF('#flVig','vig');
   const sync=()=>{
     tf.value=st.timeFormat; $('#customPatternField').classList.toggle('hidden', st.timeFormat!=='custom'); $('#stCustomPattern').value=st.customPattern;
     $('#timeExample').textContent=formatTime(SAMPLE_TIME, st.timeFormat==='custom'?st.customPattern:st.timeFormat);
-    $('#stLayout').value=st.layout; $('#stPin').checked=st.pin; $('#stDefaultOn').checked=st.defaultOn; ff.value=st.font; $('#stWeight').value=st.weight;
+    $('#stLayout').value=st.layout; $('#stPlaceIcon').value=st.placeIcon||'pin'; $('#stDefaultOn').checked=st.defaultOn;
+    const lp=LABEL_PRESETS.find(x=>x.id===st.preset); $$('#presetChips .chip').forEach(b=>b.classList.toggle('on', b.dataset.p===(lp?lp.id:'custom'))); $('#presetHint').textContent = lp ? lp.hint : '自訂：由下方「文字／底色／位置」設定組成';
+    const it=st.intro; $('#inOn').checked=!!it.on; $('#introFields').classList.toggle('hidden', !it.on); $('#inTitle').value=it.title||''; $('#inSub').value=it.sub||'auto'; $('#inSubTextField').classList.toggle('hidden', it.sub!=='custom'); $('#inSubText').value=it.subText||''; $('#inDur').value=String(it.dur||'2.5'); $('#inSize').value=it.size||100; $('#inSizeVal').textContent=(it.size||100)+'%'; $('#inColor').value=it.color||'#ffffff';
+    updateSummary(); ff.value=st.font; $('#stWeight').value=st.weight;
     $('#stSize').value=st.size; $('#stSizeVal').textContent=st.size; $('#stColor').value=st.color; $('#stShadow').checked=st.shadow; $('#stBg').value=st.bg; $('#stBgAlpha').value=st.bgAlpha; $('#stBgAlphaVal').textContent=st.bgAlpha+'%';
     $('#stRadius').value=st.radius; $('#stRadiusVal').textContent=st.radius; $('#stMx').value=st.mx; $('#stMxVal').textContent=st.mx+'%'; $('#stMy').value=st.my; $('#stMyVal').textContent=st.my+'%';
     $$('#posGrid button').forEach(b=>b.classList.toggle('on', +b.dataset.pos===st.pos));
@@ -1058,18 +1184,18 @@ function initStyleUI(){
     $('#flStrength').value=st.filter.strength; $('#flStrengthVal').textContent=st.filter.strength+'%'; $('#flGrain').value=st.filter.grain; $('#flGrainVal').textContent=st.filter.grain+'%'; $('#flVig').value=st.filter.vig; $('#flVigVal').textContent=st.filter.vig+'%';
     renderStylePreview(); persist();
   };
-  const bind=(sel, key, ev='input', conv=(v)=>v)=>{ $(sel).addEventListener(ev, (e)=>{ st[key]=conv(e.target.type==='checkbox'?e.target.checked:e.target.value); sync(); }); };
-  bind('#stTimeFormat','timeFormat','change'); bind('#stCustomPattern','customPattern'); bind('#stLayout','layout','change'); bind('#stPin','pin','change'); bind('#stDefaultOn','defaultOn','change');
+  const bind=(sel, key, ev='input', conv=(v)=>v)=>{ $(sel).addEventListener(ev, (e)=>{ st[key]=conv(e.target.type==='checkbox'?e.target.checked:e.target.value); if (LABEL_KEYS.includes(key)) st.preset='custom'; sync(); }); };
+  bind('#stTimeFormat','timeFormat','change'); bind('#stCustomPattern','customPattern'); bind('#stLayout','layout','change'); bind('#stPlaceIcon','placeIcon','change'); bind('#stDefaultOn','defaultOn','change');
   bind('#stFont','font','change',Number); bind('#stWeight','weight','change'); bind('#stSize','size','input',Number); bind('#stColor','color'); bind('#stShadow','shadow','change'); bind('#stBg','bg'); bind('#stBgAlpha','bgAlpha','input',Number); bind('#stRadius','radius','input',Number); bind('#stMx','mx','input',Number); bind('#stMy','my','input',Number);
   pg.addEventListener('click',(e)=>{ const b=e.target.closest('button'); if (!b) return; st.pos=+b.dataset.pos; sync(); });
-  $('#btnResetStyle').addEventListener('click', ()=>{ Object.assign(st, DEFAULT_STYLE, {filter:{...DEFAULT_STYLE.filter}}); sync(); toast('已恢復預設樣式'); });
+  $('#btnResetStyle').addEventListener('click', ()=>{ Object.assign(st, DEFAULT_STYLE, {filter:{...DEFAULT_STYLE.filter}, intro:{...DEFAULT_STYLE.intro}}); sync(); toast('已恢復預設樣式'); });
   sync();
 }
 function initExportUI(){
   const o=state.output;
-  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exSetBitrate').checked=o.setBitrate; $('#exBitrate').value=o.bitrate; $('#exFps').value=o.fps; $('#exTail').value=o.tail; persist(); renderStylePreview(); };
+  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exSetBitrate').checked=o.setBitrate; $('#exBitrate').value=o.bitrate; $('#exFps').value=o.fps; $('#exTail').value=o.tail; $('#exTrans').value=o.transition||'cross'; $('#exTransDur').value=String(o.transDur||'0.5'); persist(); renderStylePreview(); updateSummary(); };
   const bind=(sel,key)=>{ $(sel).addEventListener('change',(e)=>{ o[key]= e.target.type==='checkbox'?e.target.checked:e.target.value; sync(); }); };
-  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exSetBitrate','setBitrate'); bind('#exBitrate','bitrate'); bind('#exFps','fps'); bind('#exTail','tail');
+  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exSetBitrate','setBitrate'); bind('#exBitrate','bitrate'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
   sync();
 }
 
@@ -1088,55 +1214,77 @@ function pickRecorderOptions(){
   const opts={}; if (mime) opts.mimeType=mime; if (state.output.setBitrate) opts.videoBitsPerSecond=+state.output.bitrate;
   return opts;
 }
-async function startExport(){
+async function startExport(preview){
+  preview = preview===true;
   if (state.exporting || !state.clips.length) return;
-  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ toast('此瀏覽器不支援 MediaRecorder / captureStream，無法輸出', 4000); return; }
+  if (!preview && (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)){ toast('此瀏覽器不支援 MediaRecorder / captureStream，無法輸出', 4000); return; }
   // --- everything that needs the user gesture happens synchronously here ---
   { const n=Math.min(MAX_SLOTS, state.clips.filter(c=>c.kind==='video').length); for (let i=0;i<n;i++) getSlot(i); }
   unlockSlots();
   if (!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } }
   if (actx && actx.state==='suspended') actx.resume().catch(()=>{});
   state.exporting=true; exportAbort=new AbortController(); const signal=exportAbort.signal;
-  $('#exProgressCard').classList.remove('hidden'); $('#exResultCard').classList.add('hidden'); $('#btnExport').disabled=true; $('#exStatus').textContent='準備中…'; $('#exBar').style.width='0%';
+  if (preview){
+    openSheet(`<div class="row between"><div style="font-weight:700">👁 預覽整支（${fmtDur(totalLen())}）</div><button class="btn sm" id="pvClose">關閉</button></div>
+      <div class="preview-wrap" id="pvMount"><canvas class="preview" id="pvCanvas2d" width="540" height="960"></canvas></div>
+      <div class="progress"><i id="pvBar"></i></div>
+      <div class="row between" style="margin-top:8px"><span class="muted" id="pvStatus">準備中…</span><span class="small">以 540p 即時播放，含原音與轉場；輸出為 1080p</span></div>`);
+    $('#pvClose').addEventListener('click', closeSheet);
+    editorCleanup=()=>{ if (state.exporting && exportAbort) exportAbort.abort(); if (grade.canvas && grade.canvas.parentNode) grade.canvas.classList.add('hidden'); };
+  } else {
+    $('#exProgressCard').classList.remove('hidden'); $('#exResultCard').classList.add('hidden'); $('#exStatus').textContent='準備中…'; $('#exBar').style.width='0%';
+  }
+  $('#btnExport').disabled=true; $('#btnPreview').disabled=true;
   try{ if (navigator.wakeLock) wakeLock=await navigator.wakeLock.request('screen'); }catch(e){ wakeLock=null; }
-  const onVis=()=>{ if (document.hidden && state.exporting){ exportLog.push(`ABORT: page hidden (App 被切到背景／鎖屏／來電／通知中心) at ${new Date().toISOString()}`); exportAbort.abort(); toast('畫面被切到背景，輸出已中止。輸出期間請勿鎖屏或切換 App', 5000); } }; document.addEventListener('visibilitychange', onVis);
+  const onVis=()=>{ if (document.hidden && state.exporting){ exportLog.push(`ABORT: page hidden (App 被切到背景／鎖屏／來電／通知中心) at ${new Date().toISOString()}`); exportAbort.abort(); if (!preview) toast('畫面被切到背景，輸出已中止。輸出期間請勿鎖屏或切換 App', 5000); } }; document.addEventListener('visibilitychange', onVis);
   try{
-    const blob=await runExport(signal);
+    const blob=await runExport(signal, {preview});
     if (signal.aborted) throw new Error('已取消');
-    state.result=blob; showResult(blob);
-  }catch(e){ console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast('輸出失敗：'+(e&&e.message||e), 5000); }
+    if (preview){ const stt=$('#pvStatus'); if (stt) stt.textContent='預覽結束'; }
+    else { state.result=blob; showResult(blob); }
+  }catch(e){ console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast((preview?'預覽失敗：':'輸出失敗：')+(e&&e.message||e), 5000); }
   finally{
-    $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); }catch(e){}
-    document.removeEventListener('visibilitychange', onVis); state.exporting=false; $('#btnExport').disabled=false; $('#exProgressCard').classList.add('hidden');
+    if (!preview){ $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); }catch(e){} }
+    document.removeEventListener('visibilitychange', onVis); state.exporting=false; $('#btnExport').disabled=false; $('#btnPreview').disabled=false; if (!preview) $('#exProgressCard').classList.add('hidden');
+    if (preview && grade.canvas){ grade.canvas.classList.add('hidden'); }
     for (const v of slots){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} v.dataset.clipId=''; }
     try{ if (wakeLock) await wakeLock.release(); }catch(e){} wakeLock=null;
   }
 }
 const exportLog=[];
-async function runExport(signal){
-  const W=state.output.res==='720'?720:1080, H=W*16/9; const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
+async function runExport(signal, mode){
+  mode=mode||{}; const preview=!!mode.preview; const recording=!preview;
+  const W=preview?540:(state.output.res==='720'?720:1080), H=W*16/9; const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
+  const ui={ bar: preview?'#pvBar':'#exBar', status: preview?'#pvStatus':'#exStatus' }; const setStatus=(t)=>{ const el=$(ui.status); if (el) el.textContent=t; };
+  const trans=state.output.transition||'none'; const TD=Math.max(0.1,+state.output.transDur||0.5); const intro=st.intro&&st.intro.on ? st.intro : null; const introDur=intro ? (+intro.dur||2.5) : 0;
   const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
   const ctxT=()=> actx ? actx.currentTime.toFixed(2)+'/'+actx.state : '-';
-  L(`settings ${W}x${H} fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% tail=${state.output.tail}s bitrate=${state.output.setBitrate?state.output.bitrate:'auto'} clips=${state.clips.length}`);
+  L(`settings ${W}x${H} ${preview?'PREVIEW ':''}fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${state.output.setBitrate?state.output.bitrate:'auto'} clips=${state.clips.length}`);
   L(`env ios=${isIOS} safari=${isSafari} artifact=${inArtifact} standalone=${isStandalone} ua=${ua.slice(0,90)}`);
   state.clips.forEach((c,i)=>L(`clip ${i+1}: ${c.kind} ${c.name} ${c.w}x${c.h} ${c.kind==='video'?`src=${c.duration.toFixed(2)}s trim=${c.start.toFixed(2)}-${c.end.toFixed(2)}`:`dur=${c.duration}s`} time=${c.time?timeStr(c)+' ('+(c.timeSource||'')+')':'none'} label=${c.label.enabled?'on':'off'} place="${c.label.place||''}"`));
   const useGL=gradeInit(); L('renderer '+(useGL?'webgl':'canvas2d'));
-  const c2d=$('#exCanvas'); let capCanvas, ctx=null;
-  if (useGL){ grade.canvas.width=W; grade.canvas.height=H; grade.canvas.className='preview'; c2d.classList.add('hidden'); if (grade.canvas.parentNode!==c2d.parentNode) c2d.parentNode.insertBefore(grade.canvas, c2d); grade.canvas.classList.remove('hidden'); capCanvas=grade.canvas; grade.mediaKey=''; grade.label.key=''; }
+  const c2d=$(preview?'#pvCanvas2d':'#exCanvas'); let capCanvas, ctx=null;
+  if (useGL){ grade.canvas.width=W; grade.canvas.height=H; grade.canvas.className='preview'; c2d.classList.add('hidden'); if (grade.canvas.parentNode!==c2d.parentNode) c2d.parentNode.insertBefore(grade.canvas, c2d); grade.canvas.classList.remove('hidden'); capCanvas=grade.canvas; grade.mediaKey=''; grade.label.key=''; grade.overlayKey=''; grade.hasPrev=false; }
   else { c2d.classList.remove('hidden'); if (grade.canvas) grade.canvas.classList.add('hidden'); c2d.width=W; c2d.height=H; ctx=c2d.getContext('2d'); ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); capCanvas=c2d; }
+  const snapshot=()=>{ if (trans!=='cross') return; if (useGL) glSnapshot(); else snapshot2d(capCanvas); };
   let frameNo=0, fpsCount=0, fpsT=performance.now(), lastDraw=-1e9; const frameMs=1000/fps;
   // Pace drawing to the target fps: feeding the encoder at display rate (60) makes it fall behind and iOS then drops the backlog at stop().
   const due=()=>{ const now=performance.now(); if (now-lastDraw < frameMs-1.5) return false; lastDraw = now; return true; };
-  const frame=(src,sw,sh,lines,key)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key); else { drawMedia(ctx,W,H,src,sw,sh,fit); if (lines) drawLabel(ctx,W,H,lines,st); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++; };
+  let recStart=0; const globalT=()=> recStart ? (performance.now()-recStart)/1000 : 0;
+  // Transition options for a frame: tIn = seconds since this clip started, tOut = seconds until it ends (Infinity if unknown). Also the global fade-in from black.
+  const smooth=(x)=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+  const xf=(tIn,tOut,o)=>{ o=o||{}; if (trans==='cross'){ if (tIn<TD) o.prevAlpha=1-smooth(tIn/TD); } else if (trans==='fade'){ let m=1; if (tIn<TD) m=Math.min(m,tIn/TD); if (tOut<TD) m=Math.min(m,Math.max(0,tOut)/TD); o.mul=Math.min(o.mul==null?1:o.mul, m); }
+    if (trans!=='none' && globalT()<0.5) o.mul=Math.min(o.mul==null?1:o.mul, globalT()/0.5); return o; };
+  const frame=(src,sw,sh,lines,key,opts)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key,opts); else { render2d(ctx,W,H,src,sw,sh,fit,lines,st,opts); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++; };
   const fpsReport=(tag)=>{ const dt=(performance.now()-fpsT)/1000; L(`${tag}: ${fpsCount} frames in ${dt.toFixed(2)}s = ${(fpsCount/Math.max(dt,0.01)).toFixed(1)} fps`); fpsCount=0; fpsT=performance.now(); };
-  const stream=capCanvas.captureStream(fps);
+  const stream = recording ? capCanvas.captureStream(fps) : null;
   // ---- audio graph ----
   let dest=null;
   if (actx){
     dest=actx.createMediaStreamDestination();
     if (!monitorGain){ monitorGain=actx.createGain(); monitorGain.connect(actx.destination); }
-    monitorGain.gain.value = state.output.monitor ? 1 : 0;
-    const at=dest.stream.getAudioTracks()[0]; if (at) stream.addTrack(at);
+    monitorGain.gain.value = (preview || state.output.monitor) ? 1 : 0;
+    const at=dest.stream.getAudioTracks()[0]; if (at && stream) stream.addTrack(at);
     actx.onstatechange=()=>{ L(`audio state -> ${actx.state} ctx=${actx.currentTime.toFixed(2)}`); if (actx.state==='interrupted' || actx.state==='suspended') actx.resume().then(()=>L('audio resume() ok')).catch(e=>L('audio resume() failed: '+(e&&e.message||e))); };
     L(`audio context state=${actx.state} rate=${actx.sampleRate} ctx=${actx.currentTime.toFixed(2)} track=${!!at}`);
   } else { L('no AudioContext: export will be silent'); }
@@ -1153,11 +1301,13 @@ async function runExport(signal){
   if (actx){ ensureElementAudio(); for (const v of slots){ setGain(v,0); v.muted=false; } }
   let keepAlive=null; if (actx){ try{ const kb=actx.createBuffer(1, actx.sampleRate, actx.sampleRate); keepAlive=actx.createBufferSource(); keepAlive.buffer=kb; keepAlive.loop=true; keepAlive.connect(dest); keepAlive.connect(actx.destination); keepAlive.start(); }catch(e){ keepAlive=null; } }
   // ---- recorder ----
-  const opts=pickRecorderOptions(); let rec;
-  try{ rec=new MediaRecorder(stream, opts); }catch(e){ L('MediaRecorder(opts) failed: '+e.message); rec=new MediaRecorder(stream); }
-  L(`recorder mime=${rec.mimeType||'(default)'} opts=${JSON.stringify(opts)} tracks=${stream.getTracks().map(t=>t.kind).join(',')}`);
-  const chunks=[]; rec.ondataavailable=(e)=>{ if (e.data && e.data.size) chunks.push(e.data); };
-  const stopped=new Promise((res)=>{ rec.onstop=res; rec.onerror=(e)=>{ L('recorder error: '+(e.error&&e.error.message||e.name||e)); res(); }; });
+  const opts=recording?pickRecorderOptions():null; let rec=null; const chunks=[]; let stopped=Promise.resolve();
+  if (recording){
+    try{ rec=new MediaRecorder(stream, opts); }catch(e){ L('MediaRecorder(opts) failed: '+e.message); rec=new MediaRecorder(stream); }
+    L(`recorder mime=${rec.mimeType||'(default)'} opts=${JSON.stringify(opts)} tracks=${stream.getTracks().map(t=>t.kind).join(',')}`);
+    rec.ondataavailable=(e)=>{ if (e.data && e.data.size) chunks.push(e.data); };
+    stopped=new Promise((res)=>{ rec.onstop=res; rec.onerror=(e)=>{ L('recorder error: '+(e.error&&e.error.message||e.name||e)); res(); }; });
+  }
   // ---- clip helpers ----
   const videoClips=state.clips.filter(c=>c.kind==='video'); const vOrd=new Map(videoClips.map((c,k)=>[c.id,k])); const slotOf=(clip)=>{ const o=vOrd.get(clip.id); return o<MAX_SLOTS ? getSlot(o) : getSlot(o%2); };
   const decoded=new Map();
@@ -1180,27 +1330,38 @@ async function runExport(signal){
     })().catch(e=>L(`preroll ${clip.name} failed: ${e.message}`)); prerolled.set(clip.id,p); return p; };
   const nextVideoAfter=(i)=>state.clips.slice(i+1).find(c=>c.kind==='video');
   // ---- pre-roll every video that has its own slot (one decoder active at a time, each ends paused at its trim start) ----
-  for (let k=0;k<videoClips.length && k<MAX_SLOTS;k++){ if (signal.aborted) throw new Error('已取消'); $('#exStatus').textContent=`預熱影片 ${k+1}/${Math.min(videoClips.length,MAX_SLOTS)}…`; await preroll(videoClips[k]); }
+  for (let k=0;k<videoClips.length && k<MAX_SLOTS;k++){ if (signal.aborted) throw new Error('已取消'); setStatus(`預熱影片 ${k+1}/${Math.min(videoClips.length,MAX_SLOTS)}…`); await preroll(videoClips[k]); }
   // ---- first frame before recording ----
+  const first=state.clips[0]; let firstSrc=null;
   try{
-    const first=state.clips[0];
-    if (first.kind==='video'){ await preroll(first); const v=slotOf(first); lastDraw=-1e9; frame(v,v.videoWidth||first.w,v.videoHeight||first.h,first.label.enabled?labelLines(first):null,null); }
-    else { if (!first.img) await loadClipInfo(first); frame(first.img,first.w,first.h,first.label.enabled?labelLines(first):null,'clip:'+first.id); }
+    if (first.kind==='video'){ await preroll(first); const v=slotOf(first); firstSrc=[v,v.videoWidth||first.w,v.videoHeight||first.h,null]; }
+    else { if (!first.img) await loadClipInfo(first); firstSrc=[first.img,first.w,first.h,'clip:'+first.id]; }
+    lastDraw=-1e9; const m0 = trans!=='none' ? 0 : 1;
+    if (intro) frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',{bgOnly:true, overlay:{canvas:introOverlay(W,H,0,st), key:'intro:0'}, mul:m0});
+    else frame(firstSrc[0],firstSrc[1],firstSrc[2],first.label.enabled?labelLines(first):null,firstSrc[3],{mul:m0});
   }catch(e){ L('first frame failed: '+e.message); }
   if (signal.aborted) throw new Error('已取消');
-  rec.start(); L(`recorder started ctx=${ctxT()}`);
-  await nextFrame(); await nextFrame(); fpsCount=0; fpsT=performance.now();
+  if (rec){ rec.start(); L(`recorder started ctx=${ctxT()}`); } else L('preview started');
+  await nextFrame(); await nextFrame(); fpsCount=0; fpsT=performance.now(); recStart=performance.now();
   const total=totalLen(); let elapsedBase=0;
-  const setProgress=(clipElapsed, label)=>{ const done=elapsedBase+clipElapsed; $('#exBar').style.width=Math.min(100, done/total*100).toFixed(1)+'%'; $('#exStatus').textContent=`${label} · ${fmtDur(done)} / ${fmtDur(total)}`; };
+  const setProgress=(clipElapsed, label)=>{ const done=elapsedBase+clipElapsed; const b=$(ui.bar); if (b) b.style.width=Math.min(100, done/total*100).toFixed(1)+'%'; setStatus(`${label} · ${fmtDur(done)} / ${fmtDur(total)}`); };
   let lastArgs=null;
+  // ---- intro title card ----
+  if (intro && firstSrc && firstSrc[0]){
+    const start=performance.now(); let q=-1, ov=null;
+    while (performance.now()-start < introDur*1000){ if (signal.aborted) break; const el=(performance.now()-start)/1000; const a=Math.min(1, el/0.6); const qa=Math.round(a*20); if (qa!==q){ q=qa; ov={canvas:introOverlay(W,H,smooth(a),st), key:'intro:'+qa}; }
+      frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',xf(Infinity, introDur-el, {bgOnly:true, overlay:ov})); setProgress(el,'片頭'); await nextFrame(); }
+    snapshot(); elapsedBase+=introDur; fpsReport('intro');
+  }
   for (let i=0;i<state.clips.length;i++){
     if (signal.aborted) break;
     const clip=state.clips[i]; const label=`${i+1}/${state.clips.length} ${clip.kind==='image'?'照片':'影片'}`; const nv=nextVideoAfter(i);
+    const isLast = i===state.clips.length-1; const tailFollows = recording && (+state.output.tail||0)>0; const outT=(t)=> (isLast && tailFollows) ? Infinity : t;
     if (clip.kind==='image'){
       if (!clip.img){ await loadClipInfo(clip); }
       const lines=clip.label.enabled?labelLines(clip):null; const key='clip:'+clip.id; const start=performance.now(); const durMs=clip.duration*1000;
-      while (performance.now()-start < durMs){ if (signal.aborted) break; frame(clip.img,clip.w,clip.h,lines,key); const el=(performance.now()-start)/1000; setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
-      lastArgs=[clip.img,clip.w,clip.h,lines,key]; elapsedBase+=clip.duration; fpsReport(`clip ${i+1} photo`);
+      while (performance.now()-start < durMs){ if (signal.aborted) break; const el=(performance.now()-start)/1000; frame(clip.img,clip.w,clip.h,lines,key,xf(el, outT(clip.duration-el))); setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
+      lastArgs=[clip.img,clip.w,clip.h,lines,key]; snapshot(); elapsedBase+=clip.duration; fpsReport(`clip ${i+1} photo`);
     } else {
       const v=slotOf(clip);
       if (prerolled.has(clip.id)) await prerolled.get(clip.id); else { const t1=performance.now(); await loadSlot(v, clip); await seekSlot(v, clip.start); L(`clip ${i+1} prepared without preroll (${Math.round(performance.now()-t1)}ms)`); }
@@ -1219,7 +1380,7 @@ async function runExport(signal){
       L(`clip ${i+1} play() resolved in ${Math.round(performance.now()-tplay)}ms at ${c0.toFixed(2)} audio=${buf?'buffer':'element'} muted=${v.muted} ctx=${ctxT()}`);
       const lines=clip.label.enabled?labelLines(clip):null; const hardStop=performance.now()+(clip.end-c0)*1000+2500; let reason='end'; const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
       while (!signal.aborted){
-        frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null);
+        frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null,xf((performance.now()-tplay)/1000, outT(clip.end-v.currentTime)));
         if (!moved && ((v.currentTime-c0>0.02 && performance.now()-tplay>fallbackMs) || performance.now()-tplay>1500)) onMoved(null,'currentTime');
         setProgress(Math.max(0, v.currentTime-clip.start), label);
         if (v.currentTime>=clip.end-0.03){ reason='reached end'; break; } if (v.ended){ reason='ended event'; break; } if (performance.now()>hardStop){ reason='hard stop (video stalled?)'; break; }
@@ -1227,22 +1388,24 @@ async function runExport(signal){
       }
       setGain(v,0); v.pause(); if (src){ try{ src.stop(); }catch(e){} } if (rvfcId!=null && v.cancelVideoFrameCallback){ try{ v.cancelVideoFrameCallback(rvfcId); }catch(e){} }
       L(`clip ${i+1} done: ${reason} currentTime=${v.currentTime.toFixed(2)} ctx=${ctxT()}`);
-      lastArgs=[v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null]; elapsedBase+=clip.end-clip.start; fpsReport(`clip ${i+1} video`);
+      lastArgs=[v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null]; snapshot(); elapsedBase+=clip.end-clip.start; fpsReport(`clip ${i+1} video`);
     }
   }
   // Hold the last frame: iOS MediaRecorder drops the final ~1-2 s of video frames (encoder not flushed), so pad the tail.
-  const tail=+state.output.tail||0;
-  if (tail>0 && lastArgs && !signal.aborted){ const tEnd=performance.now()+tail*1000; $('#exStatus').textContent='結尾停留…'; while (performance.now()<tEnd && !signal.aborted){ frame(...lastArgs); await nextFrame(); } fpsReport('tail'); }
+  if (!recording){ L('preview finished'); if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null; return null; }
+  const tail=+state.output.tail||0; let endOpts=null;
+  if (tail>0 && lastArgs && !signal.aborted){ const tS=performance.now(), tEnd=tS+tail*1000; setStatus('結尾停留…'); while (performance.now()<tEnd && !signal.aborted){ const k = trans==='none' ? 1 : Math.max(0, 1-(performance.now()-tS)/(tail*1000)); frame(...lastArgs, {mul:k}); await nextFrame(); } endOpts = trans==='none' ? null : {mul:0}; fpsReport('tail'); }
   // Drain: stop feeding frames and give the encoder/muxer time to catch up, otherwise iOS discards whatever is still queued at stop().
   // Drain: keep feeding the (static) last frame so the encoder finalizes everything before it; whatever iOS drops at stop() falls inside this padding.
-  if (!signal.aborted){ $('#exStatus').textContent='寫入中…'; const tD=performance.now(); let n=0; while (performance.now()-tD<2200 && !signal.aborted){ if (lastArgs) frame(...lastArgs); n++; await nextFrame(); } L(`drain 2.2s done (${n} frames fed)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
+  if (!signal.aborted){ setStatus('寫入中…'); const tD=performance.now(); let n=0; while (performance.now()-tD<2200 && !signal.aborted){ if (lastArgs) frame(...lastArgs, endOpts); n++; await nextFrame(); } L(`drain 2.2s done (${n} frames fed)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
   if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear();
   const type=rec.mimeType || (opts&&opts.mimeType) || 'video/mp4';
   if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} }
   const blob=new Blob(chunks, {type: type.split(';')[0]}); L(`done: ${chunks.length} chunks, ${blob.size} bytes, ${blob.type} ctx=${ctxT()}`); if (actx) actx.onstatechange=null;
   return blob;
 }
-$('#btnExport').addEventListener('click', startExport);
+$('#btnExport').addEventListener('click', ()=>startExport(false));
+$('#btnPreview').addEventListener('click', ()=>startExport(true));
 $('#btnCancelExport').addEventListener('click', ()=>{ if (exportAbort) exportAbort.abort(); });
 try{ const last=localStorage.getItem('travelreels.lastlog'); if (last && !exportLog.length){ exportLog.push(...last.split('\n')); $('#exLog').textContent=last; $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='上次輸出紀錄（已保存，可隨時複製）'; } }catch(e){}
 $('#btnCopyLog').addEventListener('click', async ()=>{ const text=exportLog.join('\n'); try{ await navigator.clipboard.writeText(text); toast('已複製輸出紀錄'); }catch(e){ const ta=$('#reportText'); ta.value=text; ta.classList.remove('hidden'); toast('無法自動複製，請到「檢測」頁底部的文字框長按複製', 4000); } });
