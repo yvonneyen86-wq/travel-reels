@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.3">
+<meta name="app-version" content="2.4">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -119,6 +119,15 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
 .vhid{position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none}
 .tiny-steps{display:flex;gap:6px}
 .tiny-steps button{flex:1}
+.loadbar{position:fixed;left:12px;right:12px;top:calc(62px + var(--sat));z-index:12;background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;align-items:center;gap:10px}
+.loadbar.show{display:flex}
+.loadbar .spin{width:18px;height:18px;border:2.5px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .9s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loadbar .txt{flex:1;font-size:14px}
+.loadbar .sub{display:block;font-size:12px;color:var(--fg2)}
+.loadbar .bar{height:4px;background:var(--line);border-radius:2px;margin-top:6px;overflow:hidden}
+.loadbar .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.loadbar .x{background:none;border:0;color:var(--fg3);font-size:18px;padding:4px}
 /* ===== Home screen ===== */
 .homeScreen{display:none;position:fixed;inset:0;z-index:6;background:radial-gradient(1200px 600px at 50% -10%,#1b2238 0%,var(--bg) 60%);flex-direction:column;justify-content:space-between;padding:calc(12px + var(--sat)) 20px calc(22px + var(--sab))}
 body.home .homeScreen{display:flex}
@@ -153,6 +162,7 @@ body.home header.top, body.home .tabbar, body.home main{display:none}
     <span class="small">從相簿選照片與影片，一分鐘輸出 9:16 短片。所有處理都在手機本機完成。</span>
   </div>
 </section>
+<div class="loadbar" id="loadBar"><div class="spin"></div><div class="txt"><span id="loadTxt"></span><span class="sub" id="loadSub"></span><div class="bar"><i id="loadFill"></i></div></div><button class="x" id="loadX">✕</button></div>
 <header class="top">
   <div class="brand" id="brandHome" role="button">🎬 Travel Reels <span class="small" id="verBadge" style="font-weight:400"></span></div>
   <div class="row" style="gap:6px"><span class="badge" id="envBadge">…</span></div>
@@ -797,11 +807,22 @@ let clipSeq=0;
 /* =========================================================
    Clips: add, thumbnails, metadata
    ========================================================= */
+// Progress banner: iOS converts videos *before* the change event fires (nothing visible for many seconds on a big selection), then we read metadata and thumbnails file by file.
+let pickWaitTimer=null;
+function showLoad(txt, sub, frac){ const b=$('#loadBar'); b.classList.add('show'); $('#loadTxt').textContent=txt; $('#loadSub').textContent=sub||''; $('#loadFill').style.width = frac==null ? '0%' : Math.round(frac*100)+'%'; }
+function hideLoad(){ $('#loadBar').classList.remove('show'); if (pickWaitTimer){ clearTimeout(pickWaitTimer); pickWaitTimer=null; } }
+function pickStarted(){ // shown until the picker returns; auto-hides if nothing arrives after the app regains focus (user cancelled)
+  showLoad('相簿準備檔案中…', '選了多支影片時 iPhone 會先轉檔，可能需要幾十秒，請稍候', null);
+  const onBack=()=>{ if (pickWaitTimer) clearTimeout(pickWaitTimer); pickWaitTimer=setTimeout(()=>{ if ($('#loadTxt').textContent.startsWith('相簿準備')) hideLoad(); }, 4000); };
+  window.addEventListener('focus', onBack, {once:true}); document.addEventListener('visibilitychange', ()=>{ if (!document.hidden) onBack(); }, {once:true});
+}
+$('#loadX').addEventListener('click', hideLoad);
+$('#filePick').addEventListener('cancel', hideLoad);
 async function addFiles(files){
-  if (!files || !files.length) return;
-  toast(`讀取 ${files.length} 個檔案…`);
-  const added=[];
+  if (!files || !files.length){ hideLoad(); return; }
+  const added=[]; let n=0;
   for (const file of files){
+    n++; showLoad(`讀取檔案 ${n} / ${files.length}`, file.name, (n-1)/files.length);
     const meta = await extractMetadata(file);
     let kind = file.type.startsWith('video/') ? 'video' : file.type.startsWith('image/') ? 'image' : (meta.kind==='mp4' ? 'video' : meta.kind==='unknown' ? null : 'image');
     if (!kind){ toast(`略過不支援的檔案：${file.name}`); continue; }
@@ -813,8 +834,8 @@ async function addFiles(files){
   }
   if (state.autoSort) sortClips();
   renderClips();
-  for (const c of added){ await loadClipInfo(c); renderClips(); }
-  updateSummary(); renderStylePreview();
+  let k=0; for (const c of added){ k++; showLoad(`產生縮圖 ${k} / ${added.length}`, c.name, k/added.length); await loadClipInfo(c); renderClips(); }
+  hideLoad(); updateSummary(); renderStylePreview();
   toast(`已加入 ${added.length} 個素材`);
 }
 async function loadClipInfo(clip){
@@ -1127,7 +1148,7 @@ $('#clipList').addEventListener('click', (e)=>{
   else if (act==='edit'){ openEditor(id); }
 });
 $('#clipList').addEventListener('change', (e)=>{ const inp=e.target.closest('input[data-act=label]'); if (!inp) return; const id=e.target.closest('.clip').dataset.id; const c=state.clips.find(x=>x.id===id); if (c){ c.label.enabled=inp.checked; updateSummary(); } });
-$('#btnPick').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); });
+$('#btnPick').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); pickStarted(); });
 $('#filePick').addEventListener('change', (e)=>{ const fl=Array.from(e.target.files||[]); if (fl.length){ setHome(false); goTab('clips'); } addFiles(fl); });
 $('#btnSort').addEventListener('click', ()=>{ state.autoSort=true; sortClips(); renderClips(); toast('已依拍攝時間排序'); });
 $('#btnClear').addEventListener('click', ()=>{ if (!state.clips.length) return; openConfirm('清空所有素材？', ()=>{ for (const c of state.clips){ try{URL.revokeObjectURL(c.url);}catch(e){} } state.clips=[]; renderClips(); renderStylePreview(); }); });
@@ -1682,7 +1703,7 @@ $('#btnClearReport').addEventListener('click', ()=>{ $('#checkResults').innerHTM
 function goTab(name){ $$('.tabbar button').forEach(x=>x.classList.toggle('active', x.dataset.tab===name)); $$('.tab').forEach(t=>t.classList.toggle('active', t.id==='tab-'+name)); if (name==='style') renderStylePreview(); window.scrollTo(0,0); }
 $$('.tabbar button').forEach(b=>b.addEventListener('click', ()=>goTab(b.dataset.tab)));
 function setHome(on){ document.body.classList.toggle('home', !!on); const r=$('#homeResume'); if (r){ r.classList.toggle('hidden', !state.clips.length); r.textContent=`繼續編輯（${state.clips.length} 個素材）`; } }
-$('#homeStart').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); });
+$('#homeStart').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); setHome(false); goTab('clips'); pickStarted(); });
 $('#homeResume').addEventListener('click', ()=>{ setHome(false); goTab('clips'); });
 $('#homeSettings').addEventListener('click', ()=>{ setHome(false); goTab('check'); });
 $('#homeShare').addEventListener('click', ()=>shareApp());
