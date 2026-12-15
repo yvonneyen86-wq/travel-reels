@@ -1,6 +1,6 @@
 // Minimal offline cache so the app opens from the home screen without network.
-const CACHE = 'travel-reels-v2';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const CACHE = 'travel-reels-v3';
+const ASSETS = ['./', './index.html', './mediabunny-lite.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

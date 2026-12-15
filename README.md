@@ -5,3 +5,6 @@
 網址：https://yvonneyen86-wq.github.io/travel-reels/
 
 在 iPhone Safari 開啟後，分享 › 加入主畫面 即可當作獨立 App 使用。
+
+## 第三方元件
+- [Mediabunny](https://mediabunny.dev)（MPL-2.0）：`mediabunny-lite.js`，用於 WebCodecs 編碼與 MP4 封裝。

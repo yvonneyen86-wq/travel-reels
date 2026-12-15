@@ -10,7 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="1.4">
+<meta name="app-version" content="1.6">
+<script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -240,6 +241,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
     <div class="card">
       <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option></select></label>
       <label class="field"><span>畫質／檔案大小 <b class="muted" id="exSizeEst"></b></span><select id="exBitrate"><option value="3500000">省空間（3.5 Mbps，約 26 MB/分鐘）</option><option value="5000000">標準（5 Mbps，約 38 MB/分鐘）</option><option value="8000000">高畫質（8 Mbps，約 60 MB/分鐘）</option><option value="12000000">最高（12 Mbps，約 90 MB/分鐘）</option><option value="0">瀏覽器預設（iPhone 約 13 Mbps）</option></select></label>
+      <div class="row between" style="margin-bottom:12px"><span>輸出後重新壓縮到上面的位元率<br><span class="small">iPhone 錄製時會忽略位元率設定，這一步才能真正縮小檔案；約多等影片長度的三分之一</span></span><label class="switch"><input type="checkbox" id="exCompress"><i></i></label></div>
       <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="cover">填滿裁切（橫式會裁左右）</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
       <label class="field"><span>照片預設秒數</span><select id="exPhotoDur"><option value="2">2 秒</option><option value="3">3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option></select></label>
       <div class="row" style="gap:10px">
@@ -249,6 +251,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:var(--fg2);ma
       <label class="field"><span>原音擷取方式</span><select id="exAudio"><option value="decode">預先解碼音訊（預設；抽出音軌解碼，音畫逐格對齊）</option><option value="element">從播放中的影片取音（備用；iOS 上聲音會晚約 0.4 秒）</option></select></label>
       <div class="row between"><span>輸出時播放聲音</span><label class="switch"><input type="checkbox" id="exMonitor"><i></i></label></div>
       <details style="margin-top:12px"><summary>進階</summary>
+        <label class="field"><span>錄製引擎</span><select id="exEngine"><option value="auto">自動（WebCodecs 直接編碼：位元率精準、結尾不掉格）</option><option value="mediarecorder">傳統 MediaRecorder（相容備用）</option></select></label>
         <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps（iPhone 1080p 建議：編碼器跟得上，結尾不掉格）</option></select></label>
         <label class="field"><span>結尾停留（補償 iOS 錄製尾端掉格）</span><select id="exTail"><option value="0">0 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option></select></label>
       </details>
@@ -727,7 +730,7 @@ function guessCountry(gps){ if (!gps) return ''; for (const [c,a,b,x,y] of COUNT
 // Flag actually shown for a clip: its own choice, else the style's default (auto = guess from GPS)
 function clipFlag(clip, st=state.style){ if (clip.label.flag) return clip.label.flag; const d=st.defaultFlag||'auto'; if (d==='none') return ''; if (d==='auto') return guessCountry(clip.gps); return d; }
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', fps: isIOS?'24':'30', transition:'cross', transDur:'0.5' };
+const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps: isIOS?'24':'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
 try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
@@ -1212,9 +1215,9 @@ function initStyleUI(){
 }
 function initExportUI(){
   const o=state.output;
-  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exBitrate').value=String(o.bitrate); $('#exFps').value=o.fps; $('#exTail').value=o.tail; $('#exTrans').value=o.transition||'cross'; $('#exTransDur').value=String(o.transDur||'0.5'); persist(); renderStylePreview(); updateSummary(); };
+  const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exBitrate').value=String(o.bitrate); $('#exCompress').checked=o.compress!==false; $('#exEngine').value=o.engine||'auto'; $('#exFps').value=o.fps; $('#exTail').value=o.tail; $('#exTrans').value=o.transition||'cross'; $('#exTransDur').value=String(o.transDur||'0.5'); persist(); renderStylePreview(); updateSummary(); };
   const bind=(sel,key)=>{ $(sel).addEventListener('change',(e)=>{ o[key]= e.target.type==='checkbox'?e.target.checked:e.target.value; sync(); }); };
-  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exBitrate','bitrate'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
+  bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exBitrate','bitrate'); bind('#exCompress','compress'); bind('#exEngine','engine'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
   sync();
 }
 
@@ -1260,7 +1263,19 @@ async function startExport(preview){
     const blob=await runExport(signal, {preview});
     if (signal.aborted) throw new Error('已取消');
     if (preview){ const stt=$('#pvStatus'); if (stt) stt.textContent='預覽結束'; }
-    else { state.result=blob; showResult(blob); }
+    else {
+      state.rawResult=blob; let out=blob; const br=+state.output.bitrate||0;
+      if (state.lastEngine==='webcodecs'){ /* already encoded at the chosen bitrate */ }
+      else if (br>0 && state.output.compress!==false && window.MB && window.VideoEncoder){
+        const t1=performance.now(); const contentSeconds=totalLen()+(+state.output.tail||0);
+        try{ $('#exStatus').textContent='重新壓縮中… 0%'; $('#exBar').style.width='0%';
+          out=await compressBlob(blob, br, contentSeconds, (p)=>{ $('#exBar').style.width=(p*100).toFixed(0)+'%'; $('#exStatus').textContent=`重新壓縮中… ${(p*100).toFixed(0)}%`; }, signal, (m)=>exportLog.push('        '+m));
+          exportLog.push(`        compress done: ${blob.size} -> ${out.size} bytes in ${((performance.now()-t1)/1000).toFixed(1)}s`);
+        }catch(e){ exportLog.push('        compress FAILED: '+(e&&e.message||e)+' -> using the recording as is'); out=blob; if (!signal.aborted) toast('重新壓縮失敗，改用原始錄製檔：'+(e&&e.message||e), 5000); }
+        if (signal.aborted) throw new Error('已取消');
+      } else if (br>0 && state.output.compress!==false) exportLog.push('        compress skipped: WebCodecs unavailable');
+      state.result=out; showResult(out);
+    }
   }catch(e){ console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast((preview?'預覽失敗：':'輸出失敗：')+(e&&e.message||e), 5000); }
   finally{
     if (!preview){ $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); }catch(e){} }
@@ -1278,7 +1293,7 @@ async function runExport(signal, mode){
   const trans=state.output.transition||'none'; const TD=Math.max(0.1,+state.output.transDur||0.5); const intro=st.intro&&st.intro.on ? st.intro : null; const introDur=intro ? (+intro.dur||2.5) : 0;
   const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
   const ctxT=()=> actx ? actx.currentTime.toFixed(2)+'/'+actx.state : '-';
-  L(`settings ${W}x${H} ${preview?'PREVIEW ':''}fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${+state.output.bitrate||'auto'} clips=${state.clips.length}`);
+  L(`settings ${W}x${H} ${preview?'PREVIEW ':''}engine=${state.output.engine||'auto'} fit=${fit} fps=${fps} audio=${state.output.audio} filter=${st.filter.preset}@${st.filter.strength}% label=${st.preset}/${st.variant} trans=${trans}@${TD}s intro=${intro?introDur+'s':'off'} tail=${state.output.tail}s bitrate=${+state.output.bitrate||'auto'} clips=${state.clips.length}`);
   L(`env ios=${isIOS} safari=${isSafari} artifact=${inArtifact} standalone=${isStandalone} ua=${ua.slice(0,90)}`);
   state.clips.forEach((c,i)=>L(`clip ${i+1}: ${c.kind} ${c.name} ${c.w}x${c.h} ${c.kind==='video'?`src=${c.duration.toFixed(2)}s trim=${c.start.toFixed(2)}-${c.end.toFixed(2)}`:`dur=${c.duration}s`} time=${c.time?timeStr(c)+' ('+(c.timeSource||'')+')':'none'} label=${c.label.enabled?'on':'off'} place="${c.label.place||''}"`));
   const useGL=gradeInit(); L('renderer '+(useGL?'webgl':'canvas2d'));
@@ -1294,16 +1309,18 @@ async function runExport(signal, mode){
   const smooth=(x)=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
   const xf=(tIn,tOut,o)=>{ o=o||{}; if (trans==='cross'){ if (tIn<TD) o.prevAlpha=1-smooth(tIn/TD); } else if (trans==='fade'){ let m=1; if (tIn<TD) m=Math.min(m,tIn/TD); if (tOut<TD) m=Math.min(m,Math.max(0,tOut)/TD); o.mul=Math.min(o.mul==null?1:o.mul, m); }
     if (trans!=='none' && globalT()<0.5) o.mul=Math.min(o.mul==null?1:o.mul, globalT()/0.5); return o; };
-  const frame=(src,sw,sh,lines,key,opts)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key,opts); else { render2d(ctx,W,H,src,sw,sh,fit,lines,st,opts); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++; };
+  let wcFrames=0, wcLastT=-1, wcSkipped=0;
+  const frame=async (src,sw,sh,lines,key,opts)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key,opts); else { render2d(ctx,W,H,src,sw,sh,fit,lines,st,opts); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++;
+    if (wcVideo && recStart){ let t = wcFrames===0 ? 0 : (performance.now()-recStart)/1000; if (t<=wcLastT) t=wcLastT+0.001; wcLastT=t; wcFrames++; try{ await wcVideo.add(t, 1/fps); }catch(e){ wcSkipped++; if (wcSkipped<4) L('webcodecs add failed: '+(e&&e.message||e)); } } };
   const fpsReport=(tag)=>{ const dt=(performance.now()-fpsT)/1000; L(`${tag}: ${fpsCount} frames in ${dt.toFixed(2)}s = ${(fpsCount/Math.max(dt,0.01)).toFixed(1)} fps`); fpsCount=0; fpsT=performance.now(); };
-  const stream = recording ? capCanvas.captureStream(fps) : null;
+  let stream=null, audioTrack=null;
   // ---- audio graph ----
   let dest=null;
   if (actx){
     dest=actx.createMediaStreamDestination();
     if (!monitorGain){ monitorGain=actx.createGain(); monitorGain.connect(actx.destination); }
     monitorGain.gain.value = (preview || state.output.monitor) ? 1 : 0;
-    const at=dest.stream.getAudioTracks()[0]; if (at && stream) stream.addTrack(at);
+    const at=dest.stream.getAudioTracks()[0]; audioTrack=at||null;
     actx.onstatechange=()=>{ L(`audio state -> ${actx.state} ctx=${actx.currentTime.toFixed(2)}`); if (actx.state==='interrupted' || actx.state==='suspended') actx.resume().then(()=>L('audio resume() ok')).catch(e=>L('audio resume() failed: '+(e&&e.message||e))); };
     L(`audio context state=${actx.state} rate=${actx.sampleRate} ctx=${actx.currentTime.toFixed(2)} track=${!!at}`);
   } else { L('no AudioContext: export will be silent'); }
@@ -1319,14 +1336,28 @@ async function runExport(signal, mode){
   // All video elements are routed through the graph at gain 0 and left unmuted in both modes: a muted element does not hold the iOS audio session, and losing it interrupts the AudioContext.
   if (actx){ ensureElementAudio(); for (const v of slots){ setGain(v,0); v.muted=false; } }
   let keepAlive=null; if (actx){ try{ const kb=actx.createBuffer(1, actx.sampleRate, actx.sampleRate); keepAlive=actx.createBufferSource(); keepAlive.buffer=kb; keepAlive.loop=true; keepAlive.connect(dest); keepAlive.connect(actx.destination); keepAlive.start(); }catch(e){ keepAlive=null; } }
-  // ---- recorder ----
-  const opts=recording?pickRecorderOptions():null; let rec=null; const chunks=[]; let stopped=Promise.resolve();
-  if (recording){
+  // ---- recorder (created after pre-roll, once the engine is known) ----
+  let opts=null, rec=null; const chunks=[]; let stopped=Promise.resolve();
+  let engine='mediarecorder', wcOut=null, wcVideo=null, wcAudio=null; const audioEvents=[]; // webcodecs engine: audio clips placed on the timeline, mixed offline at the end
+  const startMediaRecorder=()=>{
+    stream=capCanvas.captureStream(fps); if (audioTrack) stream.addTrack(audioTrack); opts=pickRecorderOptions();
     try{ rec=new MediaRecorder(stream, opts); }catch(e){ L('MediaRecorder(opts) failed: '+e.message); rec=new MediaRecorder(stream); }
     L(`recorder mime=${rec.mimeType||'(default)'} opts=${JSON.stringify(opts)} tracks=${stream.getTracks().map(t=>t.kind).join(',')}`);
     rec.ondataavailable=(e)=>{ if (e.data && e.data.size) chunks.push(e.data); };
     stopped=new Promise((res)=>{ rec.onstop=res; rec.onerror=(e)=>{ L('recorder error: '+(e.error&&e.error.message||e.name||e)); res(); }; });
-  }
+  };
+  // WebCodecs engine: every drawn frame is encoded directly (H.264 at the chosen bitrate) and muxed by Mediabunny; nothing depends on MediaRecorder's
+  // real-time capture, so no frames are dropped at stop(), the bitrate is honored and the timeline is exact. Audio is mixed offline from the decoded clips.
+  const startWebCodecs=async ()=>{
+    const br=+state.output.bitrate||8000000;
+    const vcodec=await MB.getFirstEncodableVideoCodec(['avc','hevc','vp9','av1'], {width:W, height:H, bitrate:br}); if (!vcodec) throw new Error('no encodable video codec');
+    const acodec=await MB.getFirstEncodableAudioCodec(['aac','opus'], {numberOfChannels:2, sampleRate:48000, bitrate:128000}); if (!acodec) throw new Error('no encodable audio codec');
+    wcOut=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}), target:new MB.BufferTarget()});
+    wcVideo=new MB.CanvasSource(capCanvas, {codec:vcodec, bitrate:br, keyFrameInterval:2, latencyMode:'realtime'});
+    wcAudio=new MB.AudioBufferSource({codec:acodec, bitrate:128000});
+    wcOut.addVideoTrack(wcVideo, {frameRate:fps}); wcOut.addAudioTrack(wcAudio); await wcOut.start();
+    L(`webcodecs engine: video=${vcodec}@${br} audio=${acodec}`);
+  };
   // ---- clip helpers ----
   const videoClips=state.clips.filter(c=>c.kind==='video'); const vOrd=new Map(videoClips.map((c,k)=>[c.id,k])); const slotOf=(clip)=>{ const o=vOrd.get(clip.id); return o<MAX_SLOTS ? getSlot(o) : getSlot(o%2); };
   const decoded=new Map();
@@ -1350,17 +1381,25 @@ async function runExport(signal, mode){
   const nextVideoAfter=(i)=>state.clips.slice(i+1).find(c=>c.kind==='video');
   // ---- pre-roll every video that has its own slot (one decoder active at a time, each ends paused at its trim start) ----
   for (let k=0;k<videoClips.length && k<MAX_SLOTS;k++){ if (signal.aborted) throw new Error('已取消'); setStatus(`預熱影片 ${k+1}/${Math.min(videoClips.length,MAX_SLOTS)}…`); await preroll(videoClips[k]); }
+  // ---- engine decision: WebCodecs when available and every video clip's audio decoded; otherwise MediaRecorder ----
+  if (recording){
+    let wcWanted = state.output.engine!=='mediarecorder' && !!window.MB && !!window.VideoEncoder && !!window.AudioEncoder && !!window.OfflineAudioContext;
+    if (wcWanted && useDecode){ for (const c of videoClips){ const b=await decodeFor(c); if (!b){ wcWanted=false; L(`webcodecs engine not possible: ${c.name} audio not decodable`); break; } } }
+    else if (wcWanted && !useDecode){ wcWanted=false; L('webcodecs engine needs decode audio mode'); }
+    if (wcWanted){ try{ await startWebCodecs(); engine='webcodecs'; }catch(e){ L('webcodecs engine failed: '+(e&&e.message||e)+' -> MediaRecorder'); wcOut=null; wcVideo=null; wcAudio=null; } }
+    if (engine!=='webcodecs') startMediaRecorder();
+  }
   // ---- first frame before recording ----
   const first=state.clips[0]; let firstSrc=null;
   try{
     if (first.kind==='video'){ await preroll(first); const v=slotOf(first); firstSrc=[v,v.videoWidth||first.w,v.videoHeight||first.h,null]; }
     else { if (!first.img) await loadClipInfo(first); firstSrc=[first.img,first.w,first.h,'clip:'+first.id]; }
     lastDraw=-1e9; const m0 = trans!=='none' ? 0 : 1;
-    if (intro) frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',{bgOnly:true, overlay:{canvas:introOverlay(W,H,0,st), key:'intro:0'}, mul:m0});
-    else frame(firstSrc[0],firstSrc[1],firstSrc[2],first.label.enabled?labelLines(first):null,firstSrc[3],{mul:m0});
+    if (intro) await frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',{bgOnly:true, overlay:{canvas:introOverlay(W,H,0,st), key:'intro:0'}, mul:m0});
+    else await frame(firstSrc[0],firstSrc[1],firstSrc[2],first.label.enabled?labelLines(first):null,firstSrc[3],{mul:m0});
   }catch(e){ L('first frame failed: '+e.message); }
   if (signal.aborted) throw new Error('已取消');
-  if (rec){ rec.start(); L(`recorder started ctx=${ctxT()}`); } else L('preview started');
+  if (rec){ rec.start(); L(`recorder started ctx=${ctxT()}`); } else L(engine==='webcodecs' ? 'webcodecs recording started' : 'preview started');
   await nextFrame(); await nextFrame(); fpsCount=0; fpsT=performance.now(); recStart=performance.now();
   const total=totalLen(); let elapsedBase=0;
   const setProgress=(clipElapsed, label)=>{ const done=elapsedBase+clipElapsed; const b=$(ui.bar); if (b) b.style.width=Math.min(100, done/total*100).toFixed(1)+'%'; setStatus(`${label} · ${fmtDur(done)} / ${fmtDur(total)}`); };
@@ -1369,7 +1408,7 @@ async function runExport(signal, mode){
   if (intro && firstSrc && firstSrc[0]){
     const start=performance.now(); let q=-1, ov=null;
     while (performance.now()-start < introDur*1000){ if (signal.aborted) break; const el=(performance.now()-start)/1000; const a=Math.min(1, el/0.6); const qa=Math.round(a*20); if (qa!==q){ q=qa; ov={canvas:introOverlay(W,H,smooth(a),st), key:'intro:'+qa}; }
-      frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',xf(Infinity, introDur-el, {bgOnly:true, overlay:ov})); setProgress(el,'片頭'); await nextFrame(); }
+      await frame(firstSrc[0],firstSrc[1],firstSrc[2],null,'introbg',xf(Infinity, introDur-el, {bgOnly:true, overlay:ov})); setProgress(el,'片頭'); await nextFrame(); }
     snapshot(); elapsedBase+=introDur; fpsReport('intro');
   }
   for (let i=0;i<state.clips.length;i++){
@@ -1379,7 +1418,7 @@ async function runExport(signal, mode){
     if (clip.kind==='image'){
       if (!clip.img){ await loadClipInfo(clip); }
       const lines=clip.label.enabled?labelLines(clip):null; const key='clip:'+clip.id; const start=performance.now(); const durMs=clip.duration*1000;
-      while (performance.now()-start < durMs){ if (signal.aborted) break; const el=(performance.now()-start)/1000; frame(clip.img,clip.w,clip.h,lines,key,xf(el, outT(clip.duration-el))); setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
+      while (performance.now()-start < durMs){ if (signal.aborted) break; const el=(performance.now()-start)/1000; await frame(clip.img,clip.w,clip.h,lines,key,xf(el, outT(clip.duration-el))); setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
       lastArgs=[clip.img,clip.w,clip.h,lines,key]; snapshot(); elapsedBase+=clip.duration; fpsReport(`clip ${i+1} photo`);
     } else {
       const v=slotOf(clip);
@@ -1392,14 +1431,14 @@ async function runExport(signal, mode){
       const tplay=performance.now(); const c0=v.currentTime;
       try{ await v.play(); }catch(e){ L(`play() rejected: ${e.name} ${e.message}`); throw new Error('影片無法自動播放（'+e.name+'）。請回報這個錯誤。'); }
       // The decoded audio is started the moment the video is seen moving (not when play() resolves), offset to the exact video position: frame-accurate sync.
-      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(dest); src.connect(monitorGain); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
+      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(dest); src.connect(monitorGain); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); audioEvents.push({t:(performance.now()-recStart)/1000, buf, off, dur:Math.max(0.01, clip.end-off)}); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
       // iOS advances currentTime ~0.2-0.3 s before it actually presents new frames after play(); requestVideoFrameCallback reports the first frame really shown.
       let moved=false, rvfcId=null; const onMoved=(mt,how)=>{ if (moved) return; moved=true; L(`clip ${i+1} moving after ${Math.round(performance.now()-tplay)}ms (${how}${mt!=null?' mediaTime='+mt.toFixed(3):''})`); startAudio(mt,how); };
       if (typeof v.requestVideoFrameCallback==='function'){ const onF=(now,md)=>{ if (moved || signal.aborted) return; if (md.mediaTime > c0+0.005) onMoved(md.mediaTime,'rvfc'); else rvfcId=v.requestVideoFrameCallback(onF); }; rvfcId=v.requestVideoFrameCallback(onF); }
       L(`clip ${i+1} play() resolved in ${Math.round(performance.now()-tplay)}ms at ${c0.toFixed(2)} audio=${buf?'buffer':'element'} muted=${v.muted} ctx=${ctxT()}`);
       const lines=clip.label.enabled?labelLines(clip):null; const hardStop=performance.now()+(clip.end-c0)*1000+2500; let reason='end'; const fallbackMs = (typeof v.requestVideoFrameCallback==='function') ? 1500 : 0;
       while (!signal.aborted){
-        frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null,xf((performance.now()-tplay)/1000, outT(clip.end-v.currentTime)));
+        await frame(v,v.videoWidth||clip.w,v.videoHeight||clip.h,lines,null,xf((performance.now()-tplay)/1000, outT(clip.end-v.currentTime)));
         if (!moved && ((v.currentTime-c0>0.02 && performance.now()-tplay>fallbackMs) || performance.now()-tplay>1500)) onMoved(null,'currentTime');
         setProgress(Math.max(0, v.currentTime-clip.start), label);
         if (v.currentTime>=clip.end-0.03){ reason='reached end'; break; } if (v.ended){ reason='ended event'; break; } if (performance.now()>hardStop){ reason='hard stop (video stalled?)'; break; }
@@ -1413,10 +1452,23 @@ async function runExport(signal, mode){
   // Hold the last frame: iOS MediaRecorder drops the final ~1-2 s of video frames (encoder not flushed), so pad the tail.
   if (!recording){ L('preview finished'); if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null; return null; }
   const tail=+state.output.tail||0; let endOpts=null;
-  if (tail>0 && lastArgs && !signal.aborted){ const tS=performance.now(), tEnd=tS+tail*1000; setStatus('結尾停留…'); while (performance.now()<tEnd && !signal.aborted){ const k = trans==='none' ? 1 : Math.max(0, 1-(performance.now()-tS)/(tail*1000)); frame(...lastArgs, {mul:k}); await nextFrame(); } endOpts = trans==='none' ? null : {mul:0}; fpsReport('tail'); }
+  if (tail>0 && lastArgs && !signal.aborted){ const tS=performance.now(), tEnd=tS+tail*1000; setStatus('結尾停留…'); while (performance.now()<tEnd && !signal.aborted){ const k = trans==='none' ? 1 : Math.max(0, 1-(performance.now()-tS)/(tail*1000)); await frame(...lastArgs, {mul:k}); await nextFrame(); } endOpts = trans==='none' ? null : {mul:0}; fpsReport('tail'); }
   // Drain: stop feeding frames and give the encoder/muxer time to catch up, otherwise iOS discards whatever is still queued at stop().
   // Drain: keep feeding the (static) last frame so the encoder finalizes everything before it; whatever iOS drops at stop() falls inside this padding.
-  if (!signal.aborted){ const recSec=(performance.now()-recStart)/1000; const drainMs=Math.round(2200+120*recSec); const tD=performance.now(); let n=0; while (performance.now()-tD<drainMs && !signal.aborted){ if (lastArgs) frame(...lastArgs, endOpts); n++; setStatus(`寫入中… ${Math.ceil((drainMs-(performance.now()-tD))/1000)} 秒`); await nextFrame(); } L(`drain ${(drainMs/1000).toFixed(1)}s done (${n} frames fed, recorded ${recSec.toFixed(1)}s)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
+  if (engine==='webcodecs'){
+    if (signal.aborted){ try{ await wcOut.cancel(); }catch(e){} throw new Error('已取消'); }
+    const total=(performance.now()-recStart)/1000; setStatus('合成音訊…');
+    try{
+      const oac=new OfflineAudioContext(2, Math.max(1, Math.ceil(total*48000)), 48000);
+      for (const ev of audioEvents){ try{ const src=oac.createBufferSource(); src.buffer=ev.buf; src.connect(oac.destination); src.start(Math.max(0,ev.t), ev.off, ev.dur); }catch(e){ L('audio event skipped: '+(e&&e.message||e)); } }
+      const mixed=await oac.startRendering(); await wcAudio.add(mixed); L(`audio mixed offline: ${audioEvents.length} clips, ${mixed.duration.toFixed(2)}s`);
+    }catch(e){ L('audio mix failed: '+(e&&e.message||e)); }
+    setStatus('寫入中…'); try{ wcVideo.close(); }catch(e){} try{ wcAudio.close(); }catch(e){}
+    await wcOut.finalize(); const buf=wcOut.target.buffer; if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null;
+    const blob=new Blob([buf], {type:'video/mp4'}); L(`done (webcodecs): ${wcFrames} frames (${wcSkipped} failed), ${blob.size} bytes, timeline ${total.toFixed(2)}s`); state.lastEngine='webcodecs'; return blob;
+  }
+  state.lastEngine='mediarecorder';
+  if (!signal.aborted){ const recSec=(performance.now()-recStart)/1000; const drainMs=Math.round(2200+120*recSec); const tD=performance.now(); let n=0; while (performance.now()-tD<drainMs && !signal.aborted){ if (lastArgs) await frame(...lastArgs, endOpts); n++; setStatus(`寫入中… ${Math.ceil((drainMs-(performance.now()-tD))/1000)} 秒`); await nextFrame(); } L(`drain ${(drainMs/1000).toFixed(1)}s done (${n} frames fed, recorded ${recSec.toFixed(1)}s)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
   if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear();
   const type=rec.mimeType || (opts&&opts.mimeType) || 'video/mp4';
   if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} }
@@ -1428,10 +1480,28 @@ $('#btnPreview').addEventListener('click', ()=>startExport(true));
 $('#btnCancelExport').addEventListener('click', ()=>{ if (exportAbort) exportAbort.abort(); });
 try{ const last=localStorage.getItem('travelreels.lastlog'); if (last && !exportLog.length){ exportLog.push(...last.split('\n')); $('#exLog').textContent=last; $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='上次輸出紀錄（已保存，可隨時複製）'; } }catch(e){}
 $('#btnCopyLog').addEventListener('click', async ()=>{ const text=exportLog.join('\n'); try{ await navigator.clipboard.writeText(text); toast('已複製輸出紀錄'); }catch(e){ const ta=$('#reportText'); ta.value=text; ta.classList.remove('hidden'); toast('無法自動複製，請到「檢測」頁底部的文字框長按複製', 4000); } });
+// ---- Post-export compression. iOS MediaRecorder treats videoBitsPerSecond as a hint at best (WebKit bug 234784), so the recording is re-encoded
+// with WebCodecs (via Mediabunny) to the chosen bitrate; audio is copied, and the end padding (drain) is trimmed off.
+async function compressBlob(blob, bitrate, contentSeconds, onProgress, signal, L){
+  if (!window.MB) throw new Error('壓縮模組未載入');
+  if (!window.VideoEncoder || !window.VideoDecoder) throw new Error('此瀏覽器不支援 WebCodecs');
+  const input=new MB.Input({source:new MB.BlobSource(blob), formats:MB.ALL_FORMATS});
+  const output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}), target:new MB.BufferTarget()});
+  let codec; try{ const r=await VideoEncoder.isConfigSupported({codec:'avc1.640028', width:1080, height:1920, bitrate}); if (r && r.supported) codec='avc'; }catch(e){}
+  if (!codec){ try{ const r=await VideoEncoder.isConfigSupported({codec:'avc1.42E028', width:1080, height:1920, bitrate}); if (r && r.supported) codec='avc'; }catch(e){} }
+  L && L(`compress: codec=${codec||'(auto)'} bitrate=${bitrate} trimEnd=${contentSeconds?contentSeconds.toFixed(2):'-'}`);
+  const conv=await MB.Conversion.init({ input, output, video:{ codec, bitrate, forceTranscode:true, keyFrameInterval:2 }, audio:{ codec:'aac' }, trim: contentSeconds ? {start:0, end:contentSeconds} : undefined, showWarnings:false });
+  conv.onProgress=(p)=>{ if (onProgress) onProgress(p); };
+  const onAbort=()=>{ conv.cancel().catch(()=>{}); }; if (signal) signal.addEventListener('abort', onAbort, {once:true});
+  try{ await conv.execute(); } finally { if (signal) signal.removeEventListener('abort', onAbort); try{ input.dispose && input.dispose(); }catch(e){} }
+  const buf=output.target.buffer; if (!buf || !buf.byteLength) throw new Error('壓縮結果為空');
+  return new Blob([buf], {type:'video/mp4'});
+}
 function showResult(blob){
   const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
   const want=+state.output.bitrate||0; const info=(secs)=>`${fmtBytes(blob.size)} · ${secs>0?'實際 '+(blob.size*8/secs/1e6).toFixed(1)+' Mbps':''}${want?'（設定 '+(want/1e6)+' Mbps）':'（瀏覽器預設）'} · ${fmtDur(secs)}`;
-  $('#exResultInfo').textContent=info(totalLen()+(+state.output.tail||0)); v.onloadedmetadata=()=>{ if (isFinite(v.duration) && v.duration>0) $('#exResultInfo').textContent=info(v.duration); };
+  const raw=state.rawResult; const rawNote = (raw && raw!==blob) ? ` · 錄製原檔 ${fmtBytes(raw.size)} → 已壓縮` : '';
+  $('#exResultInfo').textContent=info(totalLen()+(+state.output.tail||0))+rawNote; v.onloadedmetadata=()=>{ if (isFinite(v.duration) && v.duration>0) $('#exResultInfo').textContent=info(v.duration)+rawNote; };
   $('#exResultCard').classList.remove('hidden');
   const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
   const dl=$('#btnDownload'); dl.href=v.src; dl.download=name; dl.classList.toggle('hidden', inArtifact);
@@ -1469,6 +1539,8 @@ function renderEnvChecks(){
     ['分享檔案到相簿 (Web Share)', inArtifact?'沙箱內不可用 → 改用 Claude 下載':(navigator.canShare?'支援':'不支援 → 改用下載'), inArtifact||!!navigator.canShare],
     ['螢幕保持喚醒 (Wake Lock)', navigator.wakeLock?'支援':'不支援（輸出時請勿讓螢幕關閉）', !!navigator.wakeLock],
     ['createImageBitmap / decode', !!window.createImageBitmap?'支援':'不支援', true],
+    ['WebCodecs 影像編碼 (VideoEncoder)', window.VideoEncoder?'支援':'不支援（改用 MediaRecorder）', true],
+    ['WebCodecs 音訊編碼 (AudioEncoder)', window.AudioEncoder?'支援':'不支援（改用 MediaRecorder）', true],
     ['WebGL（濾鏡）', gradeInit()?'支援':'不支援（濾鏡不會套用）', gradeInit()],
     ['EXIF 方向自動套用', orientHonoredSync===null?'偵測中…':(orientHonoredSync?'是（照片方向交給瀏覽器）':'否（App 會依 EXIF 自行旋轉）'), true],
   ];
