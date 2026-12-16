@@ -10,11 +10,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.20">
+<meta name="app-version" content="2.22">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
+@font-face{font-family:'Travel Reels Hand';src:url('./fonts/TravelReelsHand.ttf') format('truetype');font-display:swap}
 :root{
   --bg:#0e1018; --bg2:#161a26; --bg3:#1f2435; --line:#2a3044; --fg:#eef1f7; --fg2:#9aa3b8; --fg3:#6b7390;
   --acc:#ff6050; --acc2:#ffb15c; --ok:#3ecf8e; --warn:#ffc857; --bad:#ff5c7a; --radius:14px;
@@ -811,6 +812,7 @@ const FONTS=[
   {n:'Georgia', v:'Georgia, "Times New Roman", serif'},
   {n:'Futura', v:'Futura, "Avenir Next", "Helvetica Neue", sans-serif'},
   {n:'Didot', v:'Didot, "Bodoni 72", Georgia, serif'},
+  {n:'✨ Travel Reels Hand（本 App 專屬）', v:'"Travel Reels Hand", "PingFang TC", "Noto Sans TC", sans-serif', local:'Travel Reels Hand'},
 ];
 const BUILTIN_FONT_COUNT=FONTS.length;
 // Online fonts (Google Fonts): downloaded on first use, then cached for offline use by the service worker.
@@ -832,6 +834,13 @@ const GFONTS=[
   {f:'Bebas Neue', n:'Bebas Neue（英文海報粗體）'},
   {f:'Special Elite', n:'Special Elite（打字機）'},
   {f:'Courier Prime', n:'Courier Prime（等寬打字）', w:'400;700'},
+  {f:'Zen Kurenaido', n:'Zen 紅（細鋼筆手寫・繁中）', cjk:true},
+  {f:'Yomogi', n:'艾草體（可愛手寫・繁中）', cjk:true},
+  {f:'Iansui', n:'芫荽體（細手寫・繁中）', cjk:true},
+  {f:'Klee One', n:'Klee 鉛筆體（繁中）', cjk:true, w:'400;600'},
+  {f:'Hachi Maru Pop', n:'八丸 POP（圓胖可愛・繁中）', cjk:true},
+  {f:'Huninn', n:'jf 粉圓（圓體可愛・繁中）', cjk:true},
+  {f:'LXGW WenKai TC', n:'霞鶩文楷（書寫楷體・繁中）', cjk:true, w:'400;700'},
 ];
 GFONTS.forEach(g=>FONTS.push({n:'🌐 '+g.n, v:`"${g.f}", ${g.cjk?'"PingFang TC", "Noto Sans TC", ':''}sans-serif`, g}));
 const customFonts=[]; // {id, name, data:ArrayBuffer}
@@ -857,6 +866,7 @@ function ensureGFontCss(g){
 // Load the glyphs needed for the given texts in the given font; resolves true when the font is usable on canvas.
 async function ensureFontLoaded(fontIndex, texts, weight){
   const f=FONTS[fontIndex]; if (!f) return true;
+  if (f.local){ try{ await document.fonts.load(`20px "${f.local}"`, (texts||[]).join('')||'Travel 10:32'); }catch(e){} return true; }
   if (!f.g && !f.custom) return true;
   const fam=f.g ? f.g.f : f.custom.id; const sample=(texts||[]).join('') || 'Travel Reels 旅行 2026'; const spec=`${weight||'400'} 20px "${fam}"`;
   try{
@@ -929,6 +939,8 @@ const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', ta
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
 try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } if (saved.output && saved.output.fpsMigrated===2){ if (saved.output.fps==='24') saved.output.fps='30'; saved.output.fpsMigrated=3; } Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
+// v2.21 inserted a built-in font at index 10: shift saved online/imported font choices by one
+try{ if ((state.style.fontVer||0)<2){ if (state.style.font>=10) state.style.font+=1; state.style.fontVer=2; } if (state.style.fontVer<3){ if (state.style.font>=28) state.style.font+=7; state.style.fontVer=3; } }catch(e){}
 function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
 let clipSeq=0;
 
@@ -1252,10 +1264,11 @@ function drawPlaceholder(ctx, W, H){
 let introPreviewUntil=0, introC=null;
 function introOverlay(W,H,alpha,st=state.style){ if (!introC) introC=document.createElement('canvas'); if (introC.width!==W||introC.height!==H){ introC.width=W; introC.height=H; } drawIntro(introC.getContext('2d'),W,H,st,alpha); return introC; }
 const fontPreviewKeys=new Set();
+try{ document.fonts.addEventListener('loadingdone', ()=>{ grade.label.key=''; if (!state.exporting) setTimeout(renderStylePreview, 30); }); }catch(e){}
 function renderStylePreview(){
   const c=$('#stylePreview'); const ctx=c.getContext('2d'); const W=c.width,H=c.height;
   if (state.exporting) return;
-  { const fk=FONTS[state.style.font]; if (fk && (fk.g||fk.custom)){ const texts=allLabelTexts(); const key=state.style.font+'|'+state.style.weight+'|'+texts.join(''); if (!fontPreviewKeys.has(key)){ fontPreviewKeys.add(key); ensureFontLoaded(state.style.font, texts, state.style.weight).then(ok=>{ if (ok) renderStylePreview(); }); } } }
+  { const fk=FONTS[state.style.font]; if (fk && (fk.g||fk.custom||fk.local)){ const texts=allLabelTexts(); const key=state.style.font+'|'+state.style.weight+'|'+texts.join(''); if (!fontPreviewKeys.has(key)){ fontPreviewKeys.add(key); ensureFontLoaded(state.style.font, texts, state.style.weight).then(ok=>{ if (ok){ grade.label.key=''; renderStylePreview(); } }); } } }
   const clip=state.clips.find(x=>x.ready && (x.img || x.thumb));
   const showIntro = state.style.intro.on && performance.now()<introPreviewUntil;
   const introOpts = showIntro ? {bgOnly:true, overlay:{canvas:introOverlay(W,H,1), key:'intro:'+Math.random()}} : null;
@@ -1480,7 +1493,7 @@ function initStyleUI(){
   $('#btnImportFont').addEventListener('click', ()=>{ $('#fontPick').value=''; $('#fontPick').click(); });
   $('#fontPick').addEventListener('change', async (e)=>{ const f=e.target.files&&e.target.files[0]; if (!f) return; try{ await importFontFile(f); }catch(err){ toast('無法讀取這個字型檔：'+(err&&err.message||err), 5000); } });
   $('#customFontList').addEventListener('click', (e)=>{ const b=e.target.closest('[data-delfont]'); if (!b) return; if (confirm('刪除這個字型？')) deleteCustomFont(b.dataset.delfont); });
-  ff.addEventListener('change', async ()=>{ const f=FONTS[+ff.value]; const fs=$('#fontStatus'); if (f && f.g){ fs.textContent='下載字型中…'; const ok=await ensureFontLoaded(+ff.value, allLabelTexts(), st.weight); fs.textContent= ok ? (f.g.cjk && !/TC$/.test(f.g.f) ? '已載入（簡體字型，少數繁體字可能缺字而以系統字型顯示）' : '已載入') : '字型下載失敗，請確認網路連線；輸出時會改用系統字型'; renderStylePreview(); } else fs.textContent=''; });
+  ff.addEventListener('change', async ()=>{ const f=FONTS[+ff.value]; const fs=$('#fontStatus'); if (f && f.g){ fs.textContent='下載字型中…'; const ok=await ensureFontLoaded(+ff.value, allLabelTexts(), st.weight); fs.textContent= ok ? (f.g.cjk && /Ma Shan|Zhi Mang|Long Cang|Liu Jian|ZCOOL/.test(f.g.f) ? '已載入（簡體字型，少數繁體字可能缺字而以系統字型顯示）' : '已載入') : '字型下載失敗，請確認網路連線；輸出時會改用系統字型'; renderStylePreview(); } else fs.textContent=''; });
   const pg=$('#posGrid'); pg.innerHTML=Array.from({length:9},(_,i)=>`<button data-pos="${i}" aria-label="位置 ${i}"></button>`).join('');
   const fc=$('#filterChips'); fc.innerHTML=FILM_PRESETS.map(p=>`<button class="chip" data-f="${p.id}">${esc(p.n)}</button>`).join('');
   const df=$('#stDefaultFlag'); df.innerHTML+=FLAGS.map(([cc,nm])=>`<option value="${cc}">${flagEmoji(cc)} ${esc(nm)}（全部素材）</option>`).join('');
