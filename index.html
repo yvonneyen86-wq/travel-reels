@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.24">
+<meta name="app-version" content="2.25">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -911,11 +911,13 @@ async function deleteCustomFont(id){
   if (state.style.font>=FONTS.length-1) state.style.font=1; rebuildFontList(); $('#stFont').value=state.style.font; persist(); renderStylePreview(); updateSummary();
 }
 const FONT_YOMOGI=FONTS.findIndex(f=>f.g&&f.g.f==='Yomogi');
-const DEFAULT_STYLE={ timeFormat:'h:mm A', customPattern:'M月D日 a h:mm', layout:'time-place', pin:true, placeIcon:'pin', defaultOn:true, preset:'yomogi', variant:'plain', fontVer:4, font:FONT_YOMOGI, weight:'400', size:60, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18, pos:6, mx:6, my:18, filter:{preset:'none', strength:100, grain:50, vig:50},
+const FONT_JASON3=FONTS.findIndex(f=>f.g&&f.g.f==='JasonHandwriting3');
+const DEFAULT_STYLE={ timeFormat:'h:mm A', customPattern:'M月D日 a h:mm', layout:'time-place', pin:true, placeIcon:'pin', defaultOn:true, preset:'jason3', variant:'plain', fontVer:4, font:FONT_JASON3, weight:'400', size:60, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18, pos:6, mx:6, my:18, filter:{preset:'none', strength:100, grain:50, vig:50},
   defaultFlag:'auto', intro:{on:false, title:'', sub:'auto', subText:'', dur:'2.5', bg:'blur', size:100, color:'#ffffff'} };
 // Label style templates: a bundle of text/background values plus a drawing variant (see drawLabel). Users can still tweak any slider afterwards (preset then shows as 自訂).
 const LABEL_KEYS=['font','weight','size','color','shadow','bg','bgAlpha','radius'];
 const LABEL_PRESETS=[
+  {id:'jason3', n:'清松手寫', hint:'清松手寫體 3，字距疏朗的可愛手寫，白字半透明底', v:{variant:'plain', font:FONT_JASON3, weight:'400', size:60, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:28, radius:16}},
   {id:'yomogi', n:'艾草手寫', hint:'艾草體可愛手寫、白字半透明底，旅行感', v:{variant:'plain', font:FONT_YOMOGI, weight:'400', size:60, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:28, radius:16}},
   {id:'pill', n:'膠囊底色', hint:'半透明黑底、圓角，最通用', v:{variant:'plain', font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18}},
   {id:'minimal', n:'極簡白字', hint:'無底色、細體加陰影，乾淨不搶戲', v:{variant:'plain', font:0, weight:'400', size:52, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:0, radius:0}},
