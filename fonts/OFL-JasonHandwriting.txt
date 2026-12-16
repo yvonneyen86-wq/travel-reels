@@ -1,0 +1,7 @@
+JasonHandwriting 1/2/3/4/5/6/7/8/9 (清松手寫體) are created by Jason (Yu Ching Sung)
+under the SIL Open Font License, Version 1.1.
+Source: https://github.com/jasonhandwriting/JasonHandwriting
+Converted to WOFF2 unchanged in design for use in the Travel Reels app.
+
+The full licence text of the SIL Open Font License 1.1 is reproduced in OFL-ChenYuluoyan.txt
+and at https://openfontlicense.org/open-font-license-official-text/
