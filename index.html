@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.26">
+<meta name="app-version" content="2.27">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -334,10 +334,11 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
   <section id="tab-export" class="tab">
     <h2>輸出設定</h2>
     <div class="card">
+      <div class="field" style="grid-column:1/-1"><span>畫面比例</span><div class="row wrap" style="gap:6px" id="aspectChips"><button class="chip" data-asp="9:16">▯ 直式 9:16<br><small>Reels / 限動 / Shorts</small></button><button class="chip" data-asp="16:9">▭ 橫式 16:9<br><small>YouTube / 電視</small></button><button class="chip" data-asp="1:1">◻ 方形 1:1</button><button class="chip" data-asp="4:5">▯ 4:5<br><small>IG 貼文</small></button></div></div>
       <label class="field"><span>解析度</span><select id="exRes"><option value="1080">1080 × 1920（建議）</option><option value="720">720 × 1280（較省資源）</option><option value="2160">2160 × 3840（4K，實驗性：較慢、檔案大）</option></select></label>
       <label class="field"><span>畫質／檔案大小 <b class="muted" id="exSizeEst"></b></span><select id="exBitrate"><option value="3500000">省空間（3.5 Mbps，約 26 MB/分鐘）</option><option value="5000000">標準（5 Mbps，約 38 MB/分鐘）</option><option value="8000000">高畫質（8 Mbps，約 60 MB/分鐘）</option><option value="12000000">最高（12 Mbps，約 90 MB/分鐘）</option><option value="0">瀏覽器預設（iPhone 約 13 Mbps）</option></select></label>
       <div class="row between" style="margin-bottom:12px"><span>輸出後重新壓縮到上面的位元率<br><span class="small">iPhone 錄製時會忽略位元率設定，這一步才能真正縮小檔案；約多等影片長度的三分之一</span></span><label class="switch"><input type="checkbox" id="exCompress"><i></i></label></div>
-      <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="cover">填滿裁切（橫式會裁左右）</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
+      <label class="field"><span>畫面填滿方式</span><select id="exFit"><option value="auto">自動（方向相同就填滿，不同就完整顯示＋模糊背景）</option><option value="cover">一律填滿裁切</option><option value="blur">完整顯示＋模糊背景</option><option value="contain">完整顯示（上下留黑）</option></select></label>
       <label class="field"><span>照片預設秒數</span><select id="exPhotoDur"><option value="2">2 秒</option><option value="3">3 秒</option><option value="4">4 秒</option><option value="5">5 秒</option></select></label>
       <div class="row" style="gap:10px">
         <label class="field grow"><span>段落轉場</span><select id="exTrans"><option value="cross">交叉淡化（前一段定格淡出）</option><option value="fade">淡出淡入（過黑）</option><option value="none">直接切換</option></select></label>
@@ -979,13 +980,27 @@ function guessCountry(gps){ if (!gps) return ''; for (const [c,a,b,x,y] of COUNT
 // Flag actually shown for a clip: its own choice, else the style's default (auto = guess from GPS)
 function clipFlag(clip, st=state.style){ if (clip.label.flag) return clip.label.flag; const d=st.defaultFlag||'auto'; if (d==='none') return ''; if (d==='auto') return guessCountry(clip.gps); return d; }
 function flagEmoji(code){ code=String(code||'').toUpperCase(); if (!/^[A-Z]{2}$/.test(code)) return ''; return String.fromCodePoint(...[...code].map(ch=>0x1F1E6+ch.charCodeAt(0)-65)); }
-const RES_W={'720':720,'1080':1080,'2160':2160}; const resScale=()=> state.output.res==='720' ? 0.6 : state.output.res==='2160' ? 3 : 1;
-const DEFAULT_OUTPUT={ res:'1080', fit:'cover', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps:'30', transition:'cross', transDur:'0.5' };
+const RES_W={'720':720,'1080':1080,'2160':2160};
+const ASPECTS={'9:16':[9,16],'16:9':[16,9],'1:1':[1,1],'4:5':[4,5]};
+// output size for a given short side (720 / 1080 / 2160, or 540 for previews)
+function outDims(short){ const [a,b]=ASPECTS[state.output.aspect]||ASPECTS['9:16']; const m=Math.min(a,b); const ev=(x)=>Math.round(x/2)*2; return [ev(short*a/m), ev(short*b/m)]; }
+function sizePreviewCanvas(el, W, H){ if (!el) return; const s=Math.min(300/W, 384/H); el.style.width=Math.round(W*s)+'px'; el.style.height=Math.round(H*s)+'px'; }
+function applyAspectUI(){
+  const [W,H]=outDims(540);
+  for (const id of ['#stylePreview','#edPreview','#pvCanvas2d']){ const el=$(id); if (el){ if (el.width!==W||el.height!==H){ el.width=W; el.height=H; } sizePreviewCanvas(el,W,H); } }
+  sizePreviewCanvas($('#exCanvas'), W, H); if (grade.canvas) sizePreviewCanvas(grade.canvas, W, H);
+  const r=$('#exRes'); if (r){ const lab={'720':'720p（較省資源）','1080':'1080p（建議）','2160':'4K（實驗）'}; [...r.options].forEach(o=>{ const [w,h]=outDims(+o.value); o.textContent=`${w} × ${h}　${lab[o.value]||''}`; }); }
+  grade.label.key=''; grade.placeholder=null;
+}
+// 'auto' fit: fill when the clip's shape is close to the output's, otherwise show it whole on a blurred background
+function resolveFit(fit, W, H, sw, sh){ if (fit!=='auto') return fit; if (!sw||!sh) return 'cover'; const r=(sw/sh)/(W/H); return (r>0.72 && r<1.39) ? 'cover' : 'blur'; } const resScale=()=> state.output.res==='720' ? 0.6 : state.output.res==='2160' ? 3 : 1;
+const DEFAULT_OUTPUT={ aspect:'9:16', outVer:2, res:'1080', fit:'auto', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps:'30', transition:'cross', transDur:'0.5' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
 try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } if (saved.output && saved.output.fpsMigrated===2){ if (saved.output.fps==='24') saved.output.fps='30'; saved.output.fpsMigrated=3; } Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
 // v2.21 inserted a built-in font at index 10: shift saved online/imported font choices by one
 try{ if ((state.style.fontVer||0)<2){ if (state.style.font>=10) state.style.font+=1; state.style.fontVer=2; } if (state.style.fontVer<3){ if (state.style.font>=28) state.style.font+=7; state.style.fontVer=3; } if (state.style.fontVer<4){ if (state.style.font>=35) state.style.font+=6; state.style.fontVer=4; } }catch(e){}
+try{ if ((state.output.outVer||0)<2){ if (state.output.fit==='cover') state.output.fit='auto'; if (!state.output.aspect) state.output.aspect='9:16'; state.output.outVer=2; } }catch(e){}
 function persist(){ try{ localStorage.setItem('travelreels.settings.v4', JSON.stringify({style:state.style, output:state.output})); }catch(e){} }
 let clipSeq=0;
 
@@ -1119,6 +1134,8 @@ const blurA=document.createElement('canvas'); blurA.width=18; blurA.height=32; c
 function drawMedia(ctx, W, H, src, sw, sh, fit){
   ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
   if (!src || !sw || !sh) return;
+  fit=resolveFit(fit, W, H, sw, sh);
+  { const bw=Math.max(8,Math.round(32*W/Math.max(W,H))), bh=Math.max(8,Math.round(32*H/Math.max(W,H))); if (blurA.width!==bw||blurA.height!==bh){ blurA.width=bw; blurA.height=bh; blurB.width=bw*5; blurB.height=bh*5; } }
   if (fit==='blur'){ // cheap blur: downscale twice, then upscale with smoothing
     try{ const a=blurA.getContext('2d'), b=blurB.getContext('2d'); const s2=Math.max(blurA.width/sw, blurA.height/sh);
       a.drawImage(src,(blurA.width-sw*s2)/2,(blurA.height-sh*s2)/2,sw*s2,sh*s2); b.imageSmoothingEnabled=true; b.drawImage(blurA,0,0,blurB.width,blurB.height);
@@ -1132,7 +1149,7 @@ function hexToRgba(hex, a){ const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$
 function drawLabel(ctx, W, H, lines, st=state.style){
   if (!lines || !lines.length) return;
   const tl=lines.filter(l=>l.block==='text'); if (tl.length){ const b=tl[0]; const tst=Object.assign({}, st, {pos:b.pos, size:b.size, color:b.color, variant:b.variant==='outline'?'outline':'plain', bg:'#000000', bgAlpha:b.variant==='pill'?55:0, radius:18, shadow:b.variant!=='outline'}); drawLabel(ctx,W,H,tl.map(l=>({text:l.text,scale:1})),tst); lines=lines.filter(l=>!l.block); if (!lines.length) return; }
-  const k=W/1080; const base=st.size*k; const font=FONTS[st.font]||FONTS[0]; const variant=st.variant||'plain';
+  const k=Math.min(W,H)/1080; const base=st.size*k; const font=FONTS[st.font]||FONTS[0]; const variant=st.variant||'plain';
   const ls = (variant==='ticket'||variant==='datestamp') ? base*0.08 : 0; // letter spacing (Safari 17+/Chrome 99+; ignored elsewhere)
   const setFont=(px)=>{ ctx.font=`${st.weight} ${px}px ${font.v}`; try{ ctx.letterSpacing=ls?`${ls}px`:'0px'; }catch(e){} };
   const pad=base*(variant==='card'?0.55:0.42), gap=base*(variant==='card'?0.3:0.18), radius=st.radius*k;
@@ -1178,7 +1195,7 @@ function introAutoSub(){
 function introTexts(st=state.style){ const it=st.intro||{}; const title=(it.title||'').trim() || (introAutoSub().split('  ·  ')[1] || 'Travel'); const sub = it.sub==='none' ? '' : it.sub==='custom' ? (it.subText||'') : introAutoSub(); return {title, sub}; }
 // Draws the intro text onto a transparent canvas (composited over a blurred, darkened first frame). alpha animates the text in.
 function drawIntro(ctx, W, H, st, alpha){
-  ctx.clearRect(0,0,W,H); const {title, sub}=introTexts(st); const it=st.intro||{}; const k=W/1080; const font=FONTS[st.font]||FONTS[0];
+  ctx.clearRect(0,0,W,H); const {title, sub}=introTexts(st); const it=st.intro||{}; const k=Math.min(W,H)/1080; const font=FONTS[st.font]||FONTS[0];
   const tpx=Math.round(W*0.085*((+it.size||100)/100)); const spx=Math.round(tpx*0.4);
   const col=it.color||'#ffffff'; ctx.save(); ctx.globalAlpha=Math.max(0,Math.min(1,alpha)); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillStyle=col;
   ctx.shadowColor='rgba(0,0,0,.6)'; ctx.shadowBlur=tpx*0.18; ctx.shadowOffsetY=tpx*0.03;
@@ -1261,6 +1278,8 @@ function glRender(W,H,src,sw,sh,fit,lines,st,key,opts){
   gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST);
   let haveMedia=false;
   if (src && sw && sh){ try{ if (!(key && grade.mediaKey===key)){ gradeUpload(grade.texMedia, src, false); grade.mediaKey=key||''; } haveMedia=true; }catch(e){ grade.mediaKey=''; } }
+  fit=resolveFit(fit, W, H, sw, sh);
+  { const bw=Math.max(8,Math.round(64*W/Math.max(W,H))), bh=Math.max(8,Math.round(64*H/Math.max(W,H))); if (grade.BW!==bw||grade.BH!==bh){ grade.BW=bw; grade.BH=bh; gl.bindTexture(gl.TEXTURE_2D,grade.texBlur); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,bw,bh,0,gl.RGBA,gl.UNSIGNED_BYTE,null); } }
   const blurBg = haveMedia && (fit==='blur' || opts.bgOnly);
   if (blurBg){
     gl.bindFramebuffer(gl.FRAMEBUFFER,grade.fbo); gl.viewport(0,0,grade.BW,grade.BH); gl.bindTexture(gl.TEXTURE_2D,grade.texMedia);
@@ -1322,8 +1341,8 @@ function renderStylePreview(){
   const lines = clip ? labelLines(clip) : labelLines({label:{enabled:true,timeMode:'auto',place:'Hsinchu, Taiwan', flag:'TW'}, time:SAMPLE_TIME});
   if (clip && clip.img){ renderFrameTo(ctx,W,H,clip.img,clip.w,clip.h,state.output.fit,lines,'clip:'+clip.id); return; }
   if (clip && clip.thumb){ const img=new Image(); img.onload=()=>{ renderFrameTo(ctx,W,H,img,img.width,img.height,'cover',lines,'thumb:'+clip.id); }; img.src=clip.thumb; return; }
-  if (!grade.placeholder){ const pc=document.createElement('canvas'); pc.width=540; pc.height=960; drawPlaceholder(pc.getContext('2d'),540,960); grade.placeholder=pc; }
-  renderFrameTo(ctx,W,H,grade.placeholder,540,960,'cover',lines,'placeholder');
+  if (!grade.placeholder){ const pc=document.createElement('canvas'); pc.width=W; pc.height=H; drawPlaceholder(pc.getContext('2d'),W,H); grade.placeholder=pc; }
+  renderFrameTo(ctx,W,H,grade.placeholder,grade.placeholder.width,grade.placeholder.height,'cover',lines,'placeholder');
 }
 
 /* =========================================================
@@ -1580,6 +1599,9 @@ function initExportUI(){
   const o=state.output;
   const sync=()=>{ $('#exRes').value=o.res; $('#exFit').value=o.fit; $('#exPhotoDur').value=o.photoDur; $('#exAudio').value=o.audio; $('#exMonitor').checked=o.monitor; $('#exBitrate').value=String(o.bitrate); $('#exCompress').checked=o.compress!==false; $('#exEngine').value=o.engine||'auto'; $('#exFps').value=o.fps; $('#exTail').value=o.tail; $('#exTrans').value=o.transition||'cross'; $('#exTransDur').value=String(o.transDur||'0.5'); persist(); renderStylePreview(); updateSummary(); };
   const bind=(sel,key)=>{ $(sel).addEventListener('change',(e)=>{ o[key]= e.target.type==='checkbox'?e.target.checked:e.target.value; sync(); }); };
+  const ac=$('#aspectChips'); const syncAsp=()=>ac.querySelectorAll('[data-asp]').forEach(b=>b.classList.toggle('on', b.dataset.asp===(o.aspect||'9:16')));
+  ac.addEventListener('click',(e)=>{ const b=e.target.closest('[data-asp]'); if (!b) return; o.aspect=b.dataset.asp; syncAsp(); applyAspectUI(); persist(); renderStylePreview(); updateSummary(); });
+  syncAsp(); applyAspectUI();
   bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exBitrate','bitrate'); bind('#exCompress','compress'); bind('#exEngine','engine'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
   sync();
 }
@@ -1659,7 +1681,7 @@ const exportLog=[];
 async function runExport(signal, mode){
   mode=mode||{}; const preview=!!mode.preview; const recording=!preview;
   try{ const el=$(preview?'#pvStatus':'#exStatus'); if (el) el.textContent='準備字型…'; const ok=await ensureStyleFonts(); if (!ok && !preview) toast('線上字型尚未下載完成，標籤將以系統字型顯示', 5000); }catch(e){}
-  const W=preview?540:(RES_W[state.output.res]||1080), H=W*16/9; const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
+  const [W,H]=outDims(preview?540:(RES_W[state.output.res]||1080)); const fps=+state.output.fps||30; const fit=state.output.fit; const st=state.style;
   const ui={ bar: preview?'#pvBar':'#exBar', status: preview?'#pvStatus':'#exStatus' }; const setStatus=(t)=>{ const el=$(ui.status); if (el) el.textContent=t; };
   const trans=state.output.transition||'none'; const TD=Math.max(0.1,+state.output.transDur||0.5); const intro=st.intro&&st.intro.on ? st.intro : null; const introDur=intro ? (+intro.dur||2.5) : 0;
   const t0=performance.now(); exportLog.length=0; const L=(m)=>{ exportLog.push(((performance.now()-t0)/1000).toFixed(2).padStart(6)+'s  '+m); };
@@ -1669,7 +1691,8 @@ async function runExport(signal, mode){
   state.clips.forEach((c,i)=>L(`clip ${i+1}: ${c.kind} ${c.name} ${c.w}x${c.h} ${c.kind==='video'?`src=${c.duration.toFixed(2)}s trim=${c.start.toFixed(2)}-${c.end.toFixed(2)}`:`dur=${c.duration}s`} time=${c.time?timeStr(c)+' ('+(c.timeSource||'')+')':'none'} label=${c.label.enabled?'on':'off'} place="${c.label.place||''}"`));
   const useGL=gradeInit(); L('renderer '+(useGL?'webgl':'canvas2d'));
   const c2d=$(preview?'#pvCanvas2d':'#exCanvas'); let capCanvas, ctx=null;
-  if (useGL){ grade.canvas.width=W; grade.canvas.height=H; grade.canvas.className='preview'; c2d.classList.add('hidden'); if (grade.canvas.parentNode!==c2d.parentNode) c2d.parentNode.insertBefore(grade.canvas, c2d); grade.canvas.classList.remove('hidden'); capCanvas=grade.canvas; grade.mediaKey=''; grade.label.key=''; grade.overlayKey=''; grade.hasPrev=false; }
+  sizePreviewCanvas(c2d, W, H);
+  if (useGL){ grade.canvas.width=W; grade.canvas.height=H; grade.canvas.className='preview'; sizePreviewCanvas(grade.canvas, W, H); c2d.classList.add('hidden'); if (grade.canvas.parentNode!==c2d.parentNode) c2d.parentNode.insertBefore(grade.canvas, c2d); grade.canvas.classList.remove('hidden'); capCanvas=grade.canvas; grade.mediaKey=''; grade.label.key=''; grade.overlayKey=''; grade.hasPrev=false; }
   else { c2d.classList.remove('hidden'); if (grade.canvas) grade.canvas.classList.add('hidden'); c2d.width=W; c2d.height=H; ctx=c2d.getContext('2d'); ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); capCanvas=c2d; }
   let isFirstItem=true; // the very first item never fades in from black: Photos uses frame 0 as the thumbnail
   const snapshot=()=>{ isFirstItem=false; if (trans!=='cross') return; if (useGL) glSnapshot(); else snapshot2d(capCanvas); };
