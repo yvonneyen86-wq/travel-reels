@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.28">
+<meta name="app-version" content="2.29">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -263,6 +263,7 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
     <div class="card">
       <div class="row between"><span>加上片頭</span><label class="switch"><input type="checkbox" id="inOn"><i></i></label></div>
       <div id="introFields">
+        <div class="preview-wrap" style="flex-direction:column;align-items:center"><canvas class="preview" id="introPreview" width="540" height="960"></canvas><div class="small" style="margin-top:6px">片頭即時預覽：輸入文字、調整大小與顏色會立刻顯示</div></div>
         <label class="field"><span>標題</span><input type="text" id="inTitle" placeholder="留空＝第一個地點，或 Travel" autocomplete="off"></label>
         <label class="field"><span>副標</span><select id="inSub"><option value="auto">自動（拍攝日期 · 地點）</option><option value="custom">自訂文字</option><option value="none">不顯示</option></select></label>
         <label class="field hidden" id="inSubTextField"><span>副標文字</span><input type="text" id="inSubText" placeholder="例如 Seoul · Day 1" autocomplete="off"></label>
@@ -987,7 +988,7 @@ function outDims(short){ const [a,b]=ASPECTS[state.output.aspect]||ASPECTS['9:16
 function sizePreviewCanvas(el, W, H){ if (!el) return; const s=Math.min(300/W, 384/H); el.style.width=Math.round(W*s)+'px'; el.style.height=Math.round(H*s)+'px'; }
 function applyAspectUI(){
   const [W,H]=outDims(540);
-  for (const id of ['#stylePreview','#edPreview','#pvCanvas2d']){ const el=$(id); if (el){ if (el.width!==W||el.height!==H){ el.width=W; el.height=H; } sizePreviewCanvas(el,W,H); } }
+  for (const id of ['#stylePreview','#introPreview','#edPreview','#pvCanvas2d']){ const el=$(id); if (el){ if (el.width!==W||el.height!==H){ el.width=W; el.height=H; } sizePreviewCanvas(el,W,H); } }
   sizePreviewCanvas($('#exCanvas'), W, H); if (grade.canvas) sizePreviewCanvas(grade.canvas, W, H);
   const r=$('#exRes'); if (r){ const lab={'720':'720p（較省資源）','1080':'1080p（建議）','2160':'4K（實驗）'}; [...r.options].forEach(o=>{ const [w,h]=outDims(+o.value); o.textContent=`${w} × ${h}　${lab[o.value]||''}`; }); }
   grade.label.key=''; grade.placeholder=null;
@@ -1329,9 +1330,24 @@ let introPreviewUntil=0, introC=null;
 function introOverlay(W,H,alpha,st=state.style){ if (!introC) introC=document.createElement('canvas'); if (introC.width!==W||introC.height!==H){ introC.width=W; introC.height=H; } drawIntro(introC.getContext('2d'),W,H,st,alpha); return introC; }
 const fontPreviewKeys=new Set();
 try{ document.fonts.addEventListener('loadingdone', ()=>{ grade.label.key=''; if (!state.exporting) setTimeout(renderStylePreview, 30); }); }catch(e){}
+let introThumb={src:'',img:null};
+function renderIntroPreview(){
+  const c=$('#introPreview'); if (!c || !state.style.intro.on || c.offsetParent===null) return;
+  const ctx=c.getContext('2d'); const W=c.width,H=c.height;
+  const clip=state.clips.find(x=>x.ready && (x.img || x.thumb));
+  if (!grade.placeholder){ const pc=document.createElement('canvas'); pc.width=W; pc.height=H; drawPlaceholder(pc.getContext('2d'),W,H); grade.placeholder=pc; }
+  let src=grade.placeholder, key='ph';
+  if (clip && clip.img){ src=clip.img; key=''+clip.id; }
+  else if (clip && clip.thumb){
+    if (introThumb.src!==clip.thumb){ introThumb={src:clip.thumb,img:null}; const im=new Image(); im.onload=()=>{ if (introThumb.src===clip.thumb){ introThumb.img=im; renderIntroPreview(); } }; im.src=clip.thumb; }
+    if (introThumb.img){ src=introThumb.img; key='t'+clip.id; }
+  }
+  try{ renderFrameTo(ctx,W,H,src,src.width,src.height,'blur',null,'introbg2:'+key,{bgOnly:true, overlay:{canvas:introOverlay(W,H,1), key:'intro:'+Math.random()}}); }catch(e){}
+}
 function renderStylePreview(){
   const c=$('#stylePreview'); const ctx=c.getContext('2d'); const W=c.width,H=c.height;
   if (state.exporting) return;
+  renderIntroPreview();
   { const fk=FONTS[state.style.font]; if (fk && (fk.g||fk.custom||fk.local)){ const texts=allLabelTexts(); const key=state.style.font+'|'+state.style.weight+'|'+texts.join(''); if (!fontPreviewKeys.has(key)){ fontPreviewKeys.add(key); ensureFontLoaded(state.style.font, texts, state.style.weight).then(ok=>{ if (ok){ grade.label.key=''; renderStylePreview(); } }); } } }
   const clip=state.clips.find(x=>x.ready && (x.img || x.thumb));
   const showIntro = state.style.intro.on && performance.now()<introPreviewUntil;
