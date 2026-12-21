@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.30">
+<meta name="app-version" content="2.31">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1928,6 +1928,7 @@ async function compressBlob(blob, bitrate, contentSeconds, onProgress, signal, L
   return new Blob([buf], {type:'video/mp4'});
 }
 function showResult(blob, restored){
+  state.resultFromDisk=!!restored; state.shareMem=null; state.shareBlob=null; { const sb=$('#btnSave'); if (sb) sb.textContent='💾 儲存 / 分享到相簿'; }
   const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
   $('#exResultTitle').textContent = restored ? '💾 上次輸出的影片' : '✅ 輸出完成';
   $('#exRestoredNote').classList.toggle('hidden', !restored);
@@ -1949,6 +1950,20 @@ function showResult(blob, restored){
   $('#saveHint').textContent = inArtifact ? '在 Claude App 內會跳出系統分享面板，選「儲存影片」即可存入相簿；在瀏覽器中則會下載到「檔案」。' : (navigator.canShare ? (isAndroid ? '會開啟分享面板，選「Google 相簿」或「圖庫」即可存入相簿。' : '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。') : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。');
   $('#exResultCard').scrollIntoView({behavior:'smooth'});
 }
+function savedDone(){
+  openSheet(`<div style="text-align:center;padding:18px 0 8px"><div style="font-size:54px">✅</div><div style="font-weight:800;font-size:20px;margin:8px 0">已儲存完成</div><div class="muted">若剛才選的是「儲存影片」，影片已在「照片」App 的相簿裡。</div><button class="btn primary big" id="svOk" style="margin-top:16px;width:100%">好</button></div>`);
+  $('#svOk').addEventListener('click', closeSheet);
+}
+function saveFallback(why){
+  const d=$('#btnDownload');
+  openSheet(`<div style="padding:6px 0"><div style="font-weight:800;font-size:18px;margin-bottom:6px">改用下載存入相簿</div>
+    <div class="muted" style="margin-bottom:10px">分享面板無法開啟${why?'（'+esc(why.trim())+'）':''}。請照下面三步：</div>
+    <ol style="margin:0 0 14px 20px;padding:0;line-height:1.9"><li>按下方「下載影片」</li><li>在開啟的畫面按 <b>更多…</b> → <b>儲存影片</b></li><li>按左上角返回，回到這裡</li></ol>
+    <a class="btn primary big" id="svDl" style="width:100%;display:block;text-align:center" href="${d.href}" download="${esc(d.download||'reel.mp4')}">⬇️ 下載影片</a>
+    <button class="btn" id="svCancel" style="margin-top:10px;width:100%">取消</button></div>`);
+  $('#svCancel').addEventListener('click', closeSheet);
+  $('#svDl').addEventListener('click', ()=>{ const t0=Date.now(); const back=()=>{ if (document.visibilityState==='visible' && Date.now()-t0>1500){ document.removeEventListener('visibilitychange', back); window.removeEventListener('pageshow', back); savedDone(); } }; document.addEventListener('visibilitychange', back); window.addEventListener('pageshow', back); });
+}
 $('#btnSave').addEventListener('click', async ()=>{
   const blob=state.result; if (!blob) return;
   const ext=blob.type.includes('webm')?'webm':'mp4'; const name=`reel-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`;
@@ -1958,18 +1973,24 @@ $('#btnSave').addEventListener('click', async ()=>{
     catch(e){ const code=e&&e.code; toast(code==='declined'?'已取消':code==='rate_limited'?'請稍後再試':'儲存失敗：'+(e&&e.message||code||e), 4000); }
     return;
   }
-  const a=$('#btnDownload');
-  const flashDl=()=>{ a.classList.add('primary'); a.scrollIntoView({block:'center',behavior:'smooth'}); a.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:500,iterations:3}); };
-  // Large files: iOS share sheet silently fails, so go straight to download while the tap is still valid
-  if (blob.size > 80*1024*1024){ a.click(); toast('檔案較大，改用下載：下載完成後按「分享 → 儲存影片」存入相簿', 6000); flashDl(); return; }
+  const btn=$('#btnSave'); const LABEL='💾 儲存 / 分享到相簿';
+  // A video restored from device storage must be copied into memory first, otherwise iOS refuses to share it
+  if (state.resultFromDisk && state.shareMem!==blob){
+    if (btn.dataset.busy) return; btn.dataset.busy='1'; btn.textContent='⏳ 準備檔案中…';
+    try{ const buf=await blob.arrayBuffer(); state.shareBlob=new Blob([buf],{type:blob.type}); state.shareMem=blob; btn.textContent='✅ 準備好了，再按一次存入相簿'; toast('準備好了，請再按一次'); }
+    catch(e){ btn.textContent=LABEL; saveFallback('記憶體不足，無法準備分享'); }
+    delete btn.dataset.busy; return;
+  }
+  const src = state.shareMem===blob ? state.shareBlob : blob;
   let why='';
   try{
-    const file=new File([blob], name, {type:blob.type});
-    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); toast('已開啟分享面板'); return; }
+    const file=new File([src], name, {type:blob.type});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); btn.textContent=LABEL; savedDone(); return; }
     why='此裝置不支援直接分享檔案';
-  }catch(e){ if (e.name==='AbortError') return; why=(e.name||'')+' '+(e.message||''); }
+  }catch(e){ if (e.name==='AbortError'){ toast('已取消，尚未儲存'); return; } why=(e.name||'')+' '+(e.message||''); }
+  btn.textContent=LABEL;
   try{ localStorage.setItem('travelreels.lastShareError', new Date().toISOString()+' '+why+' size='+blob.size); }catch(_){}
-  toast('分享面板無法開啟，請按下方「下載檔案」存入相簿', 6000); flashDl();
+  saveFallback(why);
 });
 
 /* =========================================================
