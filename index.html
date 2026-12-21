@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.29">
+<meta name="app-version" content="2.30">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -89,6 +89,8 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 .sheet.open{transform:none}
 .sheet .handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .preview-wrap{display:flex;justify-content:center;margin:6px 0 10px}
+.preview-wrap.stick{position:sticky;top:-10px;z-index:4;background:var(--bg2);padding:16px 0 6px;margin:0 -16px 6px}
+.preview-wrap.stick.compact canvas.preview{height:210px!important;width:auto!important}
 canvas.preview{width:216px;height:384px;border-radius:12px;background:#000;border:1px solid var(--line)}
 .grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:150px;aspect-ratio:9/16}
 .grid9 button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0}
@@ -1420,7 +1422,7 @@ function openEditor(id){
   const dtVal = c.time ? `${c.time.y}-${pad2(c.time.mo)}-${pad2(c.time.d)}T${pad2(c.time.h)}:${pad2(c.time.mi)}` : '';
   openSheet(`
     <div class="row between"><div style="font-weight:700">${isVideo?'🎥 影片片段':'📷 照片'}</div><button class="btn sm" id="edDone">完成</button></div>
-    <div class="preview-wrap"><canvas class="preview" id="edPreview" width="540" height="960"></canvas></div>
+    <div class="preview-wrap stick" id="edPvWrap"><canvas class="preview" id="edPreview" width="540" height="960"></canvas></div>
     ${isVideo ? `
     <div class="card">
       <div class="row between"><b>修剪</b><span class="muted" id="edLenTxt"></span></div>
@@ -1516,6 +1518,13 @@ function openEditor(id){
   if (!c.text) c.text={ on:false, content:'', pos:4, size:72, color:'#ffffff', variant:'shadow' };
   $('#edTextOn').addEventListener('change', (e)=>{ c.text.on=e.target.checked; $('#edTextFields').classList.toggle('hidden', !c.text.on); draw(); });
   $('#edText').addEventListener('input', (e)=>{ c.text.content=e.target.value; draw(); });
+  { // keep a small live preview pinned on screen while the custom text is being edited
+    const wrap=$('#edPvWrap'), tf=$('#edTextFields');
+    const compact=(e)=>{ if (wrap.classList.contains('compact')) return; wrap.classList.add('compact'); const t=e&&e.target; if (t&&t.scrollIntoView) setTimeout(()=>{ try{ t.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} }, 60); };
+    tf.addEventListener('focusin', compact); tf.addEventListener('pointerdown', compact);
+    $('#edTextOn').addEventListener('change', (e)=>{ if (e.target.checked) compact({target:tf}); });
+    wrap.addEventListener('click', ()=>wrap.classList.toggle('compact'));
+  }
   $('#edTextPos').addEventListener('change', (e)=>{ c.text.pos=+e.target.value; draw(); });
   $('#edTextVariant').addEventListener('change', (e)=>{ c.text.variant=e.target.value; draw(); });
   $('#edTextSize').addEventListener('input', (e)=>{ c.text.size=+e.target.value; $('#edTextSizeTxt').textContent=c.text.size; draw(); });
