@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.34">
+<meta name="app-version" content="2.35">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -354,6 +354,17 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
         <label class="field"><span>影格率</span><select id="exFps"><option value="30">30 fps</option><option value="24">24 fps（電影感；MediaRecorder 引擎時建議）</option></select></label>
         <label class="field"><span>結尾停留（補償 iOS 錄製尾端掉格）</span><select id="exTail"><option value="0">0 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option></select></label>
       </details>
+    </div>
+    <h2>背景音樂</h2>
+    <div class="card">
+      <div class="row" style="gap:8px;align-items:center"><button class="btn" id="bgmPick">🎵 選擇音樂檔</button><span class="muted grow" id="bgmName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">未選擇（只有原音）</span><button class="btn sm hidden" id="bgmRemove">移除</button></div>
+      <input type="file" id="bgmFile" accept="audio/*,.mp3,.m4a,.aac,.wav" style="display:none">
+      <div id="bgmFields" class="hidden" style="margin-top:10px">
+        <audio id="bgmAudio" controls style="width:100%;margin-bottom:8px"></audio>
+        <label class="field"><span>音樂音量 <b id="bgmVolTxt"></b></span><input type="range" id="bgmVol" min="0" max="100" step="5"></label>
+        <label class="field"><span>影片原音音量 <b id="origVolTxt"></b>（0＝只留音樂）</span><input type="range" id="origVol" min="0" max="100" step="5"></label>
+      </div>
+      <div class="small" style="margin-top:8px">從「檔案」App 選 MP3／M4A／WAV。音樂比影片短會自動循環，結尾自動淡出。請使用你有權使用的音樂；若要發到社群，授權音樂較不會被靜音。</div>
     </div>
     <div class="card">
       <div class="row between"><div><div style="font-weight:600">預估長度</div><div class="muted" id="exTotal">0 秒 · 0 個素材</div></div>
@@ -997,7 +1008,7 @@ function applyAspectUI(){
 }
 // 'auto' fit: fill when the clip's shape is close to the output's, otherwise show it whole on a blurred background
 function resolveFit(fit, W, H, sw, sh){ if (fit!=='auto') return fit; if (!sw||!sh) return 'cover'; const r=(sw/sh)/(W/H); return (r>0.72 && r<1.39) ? 'cover' : 'blur'; } const resScale=()=> state.output.res==='720' ? 0.6 : state.output.res==='2160' ? 3 : 1;
-const DEFAULT_OUTPUT={ aspect:'9:16', outVer:2, res:'1080', fit:'auto', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps:'30', transition:'cross', transDur:'0.5' };
+const DEFAULT_OUTPUT={ aspect:'9:16', outVer:2, res:'1080', fit:'auto', photoDur:'3', audio:'decode', tail:'1', monitor:false, bitrate:'5000000', compress:true, engine:'auto', fps:'30', transition:'cross', transDur:'0.5', musicVol:'60', origVol:'100' };
 const state={ clips:[], style:{...DEFAULT_STYLE}, output:{...DEFAULT_OUTPUT}, autoSort:true, exporting:false, result:null };
 try{ let saved=JSON.parse(localStorage.getItem('travelreels.settings.v4')||'null'); if (!saved){ saved=JSON.parse(localStorage.getItem('travelreels.settings.v3')||localStorage.getItem('travelreels.settings.v2')||localStorage.getItem('travelreels.settings.v1')||'{}'); if (saved.output){ delete saved.output.audio; delete saved.output.tail; } } if (saved.style){ const sv=saved.style; Object.assign(state.style, sv); state.style.filter={...DEFAULT_STYLE.filter, ...(sv.filter||{})}; state.style.intro={...DEFAULT_STYLE.intro, ...(sv.intro||{})}; if (sv.placeIcon==null) state.style.placeIcon = sv.pin===false ? 'none' : 'pin'; if (!sv.preset) state.style.preset='custom'; if (!sv.variant) state.style.variant='plain'; } if (saved.output){ if (saved.output.setBitrate===false || !['3500000','5000000','8000000','12000000','0'].includes(String(saved.output.bitrate))) saved.output.bitrate='5000000'; delete saved.output.setBitrate; if (isIOS && saved.output.fpsMigrated!==2){ saved.output.fps='24'; saved.output.fpsMigrated=2; } if (saved.output && saved.output.fpsMigrated===2){ if (saved.output.fps==='24') saved.output.fps='30'; saved.output.fpsMigrated=3; } Object.assign(state.output, saved.output); } }catch(e){}
 state.style.filter=Object.assign({}, DEFAULT_STYLE.filter, state.style.filter||{});
@@ -1628,6 +1639,16 @@ function initExportUI(){
   ac.addEventListener('click',(e)=>{ const b=e.target.closest('[data-asp]'); if (!b) return; o.aspect=b.dataset.asp; syncAsp(); applyAspectUI(); persist(); renderStylePreview(); updateSummary(); });
   syncAsp(); applyAspectUI();
   bind('#exRes','res'); bind('#exFit','fit'); bind('#exPhotoDur','photoDur'); bind('#exAudio','audio'); bind('#exMonitor','monitor'); bind('#exBitrate','bitrate'); bind('#exCompress','compress'); bind('#exEngine','engine'); bind('#exFps','fps'); bind('#exTail','tail'); bind('#exTrans','transition'); bind('#exTransDur','transDur');
+  $('#bgmPick').addEventListener('click', ()=>$('#bgmFile').click());
+  $('#bgmFile').addEventListener('change', async (e)=>{ const f=e.target.files&&e.target.files[0]; e.target.value=''; if (!f) return;
+    if (f.size>60*1024*1024){ toast('音樂檔太大（上限 60 MB）', 4000); return; }
+    try{ toast('讀取音樂中…'); const data=await f.arrayBuffer(); const C=window.AudioContext||window.webkitAudioContext; const tctx=new C(); let dur=0; try{ const b=await tctx.decodeAudioData(data.slice(0)); dur=b.duration; } finally { try{ tctx.close(); }catch(_){} }
+      bgm={name:f.name, type:f.type||'audio/mpeg', data, dur}; try{ await RDB.set('bgm', bgm); }catch(_){} syncBgmUI(); toast('已加入背景音樂'); }
+    catch(err){ toast('這個檔案無法當音樂使用（'+(err&&err.message||err)+'）', 5000); } });
+  $('#bgmRemove').addEventListener('click', async ()=>{ bgm=null; try{ await RDB.del('bgm'); }catch(_){} syncBgmUI(); toast('已移除背景音樂'); });
+  $('#bgmVol').addEventListener('input', (e)=>{ o.musicVol=e.target.value; $('#bgmVolTxt').textContent=o.musicVol+'%'; persist(); });
+  $('#origVol').addEventListener('input', (e)=>{ o.origVol=e.target.value; $('#origVolTxt').textContent=o.origVol+'%'; persist(); });
+  syncBgmUI();
   sync();
 }
 
@@ -1639,6 +1660,12 @@ function initExportUI(){
 const slots=[]; const LOW_MEM = isIOSChrome || inAppBrowser || (navigator.deviceMemory && navigator.deviceMemory<=3); const MAX_SLOTS = LOW_MEM ? 2 : (isIOS ? 3 : 6);
 function getSlot(i){ while (slots.length<=i){ const v=document.createElement('video'); v.setAttribute('playsinline',''); v.playsInline=true; v.preload='auto'; v.className='vhid'; document.body.appendChild(v); slots.push(v); } return slots[i]; }
 getSlot(1);
+let bgm=null, bgmUrl='', liveMusic=null;
+function syncBgmUI(){ const o=state.output; const on=!!bgm; $('#bgmFields').classList.toggle('hidden', !on); $('#bgmRemove').classList.toggle('hidden', !on);
+  $('#bgmName').textContent = on ? `${bgm.name}${bgm.dur?' · '+fmtDur(bgm.dur):''}` : '未選擇（只有原音）';
+  $('#bgmVol').value=o.musicVol||'60'; $('#bgmVolTxt').textContent=(o.musicVol||'60')+'%'; $('#origVol').value=o.origVol||'100'; $('#origVolTxt').textContent=(o.origVol||'100')+'%';
+  const a=$('#bgmAudio'); if (bgmUrl){ URL.revokeObjectURL(bgmUrl); bgmUrl=''; } if (on){ bgmUrl=URL.createObjectURL(new Blob([bgm.data],{type:bgm.type})); a.src=bgmUrl; } else { a.removeAttribute('src'); a.load(); } }
+function stopLiveMusic(){ if (liveMusic){ try{ liveMusic.src.stop(); }catch(e){} try{ liveMusic.src.disconnect(); liveMusic.gain.disconnect(); }catch(e){} liveMusic=null; } }
 let actx=null, slotSources=null, slotGains=null, monitorGain=null, exportAbort=null, wakeLock=null;
 function releaseSlots(){ for (const v of slots){ try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){} v.dataset.clipId=''; } }
 function unlockSlots(){ for (const v of slots){ try{ const p=v.play(); if (p&&p.catch) p.catch(()=>{}); v.pause(); }catch(e){} } }
@@ -1692,7 +1719,7 @@ async function startExport(preview){
       state.result=out; showResult(out);
       keepResult(out).then(()=>exportLog.push('        result kept in device storage ('+fmtBytes(out.size)+')'), (e)=>exportLog.push('        keep result FAILED: '+(e&&e.message||e)));
     }
-  }catch(e){ console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast((preview?'預覽失敗：':'輸出失敗：')+(e&&e.message||e), 5000); }
+  }catch(e){ stopLiveMusic(); console.error(e); exportLog.push(signal.aborted ? 'CANCELLED: '+(e&&e.message||e) : 'ERROR: '+(e&&e.stack||e)); if (!signal.aborted) toast((preview?'預覽失敗：':'輸出失敗：')+(e&&e.message||e), 5000); }
   finally{
     clearInterval(logBeat);
     if (!preview){ $('#exLog').textContent=exportLog.join('\n'); $('#exLogCard').classList.remove('hidden'); $('#exLogCard summary').textContent='輸出紀錄（已保存，回報問題時請複製給 Claude）'; try{ localStorage.setItem('travelreels.lastlog', exportLog.join('\n')); localStorage.setItem('travelreels.exportstate','done'); }catch(e){} }
@@ -1736,11 +1763,13 @@ async function runExport(signal, mode){
   const fpsReport=(tag)=>{ const dt=(performance.now()-fpsT)/1000; L(`${tag}: ${fpsCount} frames in ${dt.toFixed(2)}s = ${(fpsCount/Math.max(dt,0.01)).toFixed(1)} fps`); fpsCount=0; fpsT=performance.now(); };
   let stream=null, audioTrack=null;
   // ---- audio graph ----
-  let dest=null;
+  let dest=null, origBus=null, musicBuf=null; stopLiveMusic(); try{ $('#bgmAudio').pause(); }catch(e){}
+  const origVol = bgm ? Math.max(0, Math.min(1, (+state.output.origVol||0)/100)) : 1; const musicVol = Math.max(0, Math.min(1, (+state.output.musicVol||0)/100));
   if (actx){
     dest=actx.createMediaStreamDestination();
     if (!monitorGain){ monitorGain=actx.createGain(); monitorGain.connect(actx.destination); }
     monitorGain.gain.value = (preview || state.output.monitor) ? 1 : 0;
+    origBus=actx.createGain(); origBus.gain.value=origVol; origBus.connect(dest); origBus.connect(monitorGain);
     const at=dest.stream.getAudioTracks()[0]; audioTrack=at||null;
     actx.onstatechange=()=>{ L(`audio state -> ${actx.state} ctx=${actx.currentTime.toFixed(2)}`); if (actx.state==='interrupted' || actx.state==='suspended') actx.resume().then(()=>L('audio resume() ok')).catch(e=>L('audio resume() failed: '+(e&&e.message||e))); };
     L(`audio context state=${actx.state} rate=${actx.sampleRate} ctx=${actx.currentTime.toFixed(2)} track=${!!at}`);
@@ -1749,7 +1778,7 @@ async function runExport(signal, mode){
   // "decode" mode: elements stay muted; the clip's audio is a pre-decoded buffer scheduled on the AudioContext clock (fails on iOS for .mov -> falls back to element).
   const ensureElementAudio=()=>{ if (!actx) return false;
     for (const v of slots){ if (!v._gain){ v._gain=actx.createGain(); v._gain.gain.value=0; try{ v._src=actx.createMediaElementSource(v); v._src.connect(v._gain); }catch(e){ L('createMediaElementSource failed: '+e.message); } }
-      try{ v._gain.disconnect(); }catch(e){} v._gain.connect(dest); v._gain.connect(monitorGain); } return true; };
+      try{ v._gain.disconnect(); }catch(e){} v._gain.connect(origBus); } return true; };
   const gainOf=(v)=> v._gain || null;
   const setGain=(v,val)=>{ const g=gainOf(v); if (g) g.gain.value=val; };
   // iPhone's .mov cannot be decoded by decodeAudioData, and even trying loads the whole file during playback: never attempt it on iOS.
@@ -1821,7 +1850,9 @@ async function runExport(signal, mode){
   }catch(e){ L('first frame failed: '+e.message); }
   if (signal.aborted) throw new Error('已取消');
   if (rec){ rec.start(); L(`recorder started ctx=${ctxT()}`); } else L(engine==='webcodecs' ? 'webcodecs recording started' : 'preview started');
+  if (bgm && actx && musicVol>0){ try{ musicBuf=await actx.decodeAudioData(bgm.data.slice(0)); L(`music ${bgm.name}: ${musicBuf.duration.toFixed(1)}s vol=${Math.round(musicVol*100)}% original=${Math.round(origVol*100)}%`); }catch(e){ L('music decode failed: '+(e&&e.message||e)); musicBuf=null; } }
   await nextFrame(); await nextFrame(); fpsCount=0; fpsT=performance.now(); recStart=performance.now();
+  if (musicBuf){ try{ const ms=actx.createBufferSource(); ms.buffer=musicBuf; ms.loop=true; const mg=actx.createGain(); mg.gain.value=musicVol; ms.connect(mg); mg.connect(dest); mg.connect(monitorGain); ms.start(); liveMusic={src:ms, gain:mg}; }catch(e){ L('music start failed: '+(e&&e.message||e)); } }
   const total=totalLen(); let elapsedBase=0;
   const setProgress=(clipElapsed, label)=>{ const done=elapsedBase+clipElapsed; const b=$(ui.bar); if (b) b.style.width=Math.min(100, done/total*100).toFixed(1)+'%'; setStatus(`${label} · ${fmtDur(done)} / ${fmtDur(total)}`); };
   let lastArgs=null;
@@ -1852,7 +1883,7 @@ async function runExport(signal, mode){
       const tplay=performance.now(); const c0=v.currentTime;
       try{ await v.play(); }catch(e){ L(`play() rejected: ${e.name} ${e.message}`); throw new Error('影片無法自動播放（'+e.name+'）。請回報這個錯誤。'); }
       // The decoded audio is started the moment the video is seen moving (not when play() resolves), offset to the exact video position: frame-accurate sync.
-      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(dest); src.connect(monitorGain); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); audioEvents.push({t:recT(), buf, off, dur:Math.max(0.01, clip.end-off)}); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
+      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(origBus); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); audioEvents.push({t:recT(), buf, off, dur:Math.max(0.01, clip.end-off)}); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
       // iOS advances currentTime ~0.2-0.3 s before it actually presents new frames after play(); requestVideoFrameCallback reports the first frame really shown.
       let moved=false, rvfcId=null; const onMoved=(mt,how)=>{ if (moved) return; moved=true; L(`clip ${i+1} moving after ${Math.round(performance.now()-tplay)}ms (${how}${mt!=null?' mediaTime='+mt.toFixed(3):''})`); startAudio(mt,how); };
       if (typeof v.requestVideoFrameCallback==='function'){ const onF=(now,md)=>{ if (moved || signal.aborted) return; if (md.mediaTime > c0+0.005) onMoved(md.mediaTime,'rvfc'); else rvfcId=v.requestVideoFrameCallback(onF); }; rvfcId=v.requestVideoFrameCallback(onF); }
@@ -1886,8 +1917,9 @@ async function runExport(signal, mode){
     }
   }
   // Hold the last frame: iOS MediaRecorder drops the final ~1-2 s of video frames (encoder not flushed), so pad the tail.
-  if (!recording){ L('preview finished'); if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null; return null; }
+  if (!recording){ stopLiveMusic(); L('preview finished'); if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null; return null; }
   const tail=+state.output.tail||0; let endOpts=null;
+  if (liveMusic && actx){ try{ const g=liveMusic.gain.gain; g.setValueAtTime(g.value, actx.currentTime); g.linearRampToValueAtTime(0, actx.currentTime+Math.max(0.6, tail)); }catch(e){} }
   if (tail>0 && lastArgs && !signal.aborted){ const tS=performance.now(), tEnd=tS+tail*1000; setStatus('結尾停留…'); while (performance.now()<tEnd && !signal.aborted){ const k = trans==='none' ? 1 : Math.max(0, 1-(performance.now()-tS)/(tail*1000)); await frame(...lastArgs, {mul:k}); await nextFrame(); } endOpts = trans==='none' ? null : {mul:0}; fpsReport('tail'); }
   // Drain: stop feeding frames and give the encoder/muxer time to catch up, otherwise iOS discards whatever is still queued at stop().
   // Drain: keep feeding the (static) last frame so the encoder finalizes everything before it; whatever iOS drops at stop() falls inside this padding.
@@ -1896,17 +1928,19 @@ async function runExport(signal, mode){
     const total=recT(); setStatus('合成音訊…');
     try{
       const oac=new OfflineAudioContext(2, Math.max(1, Math.ceil(total*48000)), 48000);
-      for (const ev of audioEvents){ try{ const src=oac.createBufferSource(); src.buffer=ev.buf; src.connect(oac.destination); src.start(Math.max(0,ev.t), ev.off, ev.dur); }catch(e){ L('audio event skipped: '+(e&&e.message||e)); } }
+      const og=oac.createGain(); og.gain.value=origVol; og.connect(oac.destination);
+      if (musicBuf){ const ms=oac.createBufferSource(); ms.buffer=musicBuf; ms.loop=true; const mg=oac.createGain(); const fo=Math.min(1.5, total/3); mg.gain.setValueAtTime(musicVol, 0); mg.gain.setValueAtTime(musicVol, Math.max(0,total-fo)); mg.gain.linearRampToValueAtTime(0, total); ms.connect(mg); mg.connect(oac.destination); ms.start(0); }
+      for (const ev of audioEvents){ try{ const src=oac.createBufferSource(); src.buffer=ev.buf; src.connect(og); src.start(Math.max(0,ev.t), ev.off, ev.dur); }catch(e){ L('audio event skipped: '+(e&&e.message||e)); } }
       const mixed=await oac.startRendering(); await wcAudio.add(mixed); L(`audio mixed offline: ${audioEvents.length} clips, ${mixed.duration.toFixed(2)}s`);
     }catch(e){ L('audio mix failed: '+(e&&e.message||e)); }
-    setStatus('寫入中…'); try{ wcVideo.close(); }catch(e){} try{ wcAudio.close(); }catch(e){}
+    stopLiveMusic(); setStatus('寫入中…'); try{ wcVideo.close(); }catch(e){} try{ wcAudio.close(); }catch(e){}
     releaseSlots(); decoded.clear(); audioEvents.length=0; if (useGL){ try{ grade.hasPrev=false; grade.overlayKey=''; }catch(e){} }
     await wcOut.finalize(); const buf=wcOut.target.buffer; wcOut=null; wcVideo=null; wcAudio=null; if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} } if (actx) actx.onstatechange=null;
     const blob=new Blob([buf], {type:'video/mp4'}); L(`done (webcodecs): ${wcFrames} frames (${wcSkipped} failed), ${blob.size} bytes, timeline ${total.toFixed(2)}s`); state.lastEngine='webcodecs'; return blob;
   }
   state.lastEngine='mediarecorder';
   if (!signal.aborted){ const recSec=(performance.now()-recStart)/1000; const drainMs=Math.round(2200+120*recSec); const tD=performance.now(); let n=0; while (performance.now()-tD<drainMs && !signal.aborted){ if (lastArgs) await frame(...lastArgs, endOpts); n++; setStatus(`寫入中… ${Math.ceil((drainMs-(performance.now()-tD))/1000)} 秒`); await nextFrame(); } L(`drain ${(drainMs/1000).toFixed(1)}s done (${n} frames fed, recorded ${recSec.toFixed(1)}s)`); try{ if (rec.state==='recording' && typeof rec.requestData==='function'){ rec.requestData(); await new Promise(r=>setTimeout(r,300)); L('requestData flushed'); } }catch(e){ L('requestData n/a: '+(e&&e.message||e)); } }
-  if (rec.state!=='inactive') rec.stop(); await stopped; decoded.clear(); releaseSlots();
+  if (rec.state!=='inactive') rec.stop(); await stopped; stopLiveMusic(); decoded.clear(); releaseSlots();
   const type=rec.mimeType || (opts&&opts.mimeType) || 'video/mp4';
   if (keepAlive){ try{ keepAlive.stop(); keepAlive.disconnect(); }catch(e){} }
   const blob=new Blob(chunks, {type: type.split(';')[0]}); L(`done: ${chunks.length} chunks, ${blob.size} bytes, ${blob.type} ctx=${ctxT()}`); if (actx) actx.onstatechange=null;
@@ -2086,6 +2120,7 @@ $('#btnDeleteResult').addEventListener('click', async ()=>{ if (!confirm('刪除
 $('#homeLastResult').addEventListener('click', ()=>{ setHome(false); goTab('export'); setTimeout(()=>$('#exResultCard').scrollIntoView({behavior:'smooth'}), 150); });
 (async ()=>{
   await loadCustomFontsFromDB();
+  try{ const m=await RDB.get('bgm'); if (m && m.data){ bgm=m; syncBgmUI(); } }catch(e){}
   try{ const r=await RDB.get('lastResult'); if (r && r.blob && r.blob.size){ state.keptResult={at:r.at, name:r.name}; if (!state.result){ state.result=r.blob; showResult(r.blob, {at:r.at, name:r.name}); } setHome(document.body.classList.contains('home')); } }catch(e){ console.warn('restore result', e); }
   try{ if (localStorage.getItem('travelreels.exportstate')==='running'){ localStorage.setItem('travelreels.exportstate','crashed');
     const b=document.createElement('div'); b.className='note'; b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + var(--sat));z-index:40;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)';
