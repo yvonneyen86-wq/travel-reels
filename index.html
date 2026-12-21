@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.32">
+<meta name="app-version" content="2.33">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1950,9 +1950,10 @@ function showResult(blob, restored){
   $('#saveHint').textContent = inArtifact ? '在 Claude App 內會跳出系統分享面板，選「儲存影片」即可存入相簿；在瀏覽器中則會下載到「檔案」。' : (navigator.canShare ? (isAndroid ? '會開啟分享面板，選「Google 相簿」或「圖庫」即可存入相簿。' : '會開啟 iOS 分享面板，選「儲存影片」即可存入相簿。') : '此瀏覽器不支援分享檔案，請用「下載檔案」後再從「檔案」App 儲存到相簿。');
   $('#exResultCard').scrollIntoView({behavior:'smooth'});
 }
-function savedDone(){
-  openSheet(`<div style="text-align:center;padding:18px 0 8px"><div style="font-size:54px">✅</div><div style="font-weight:800;font-size:20px;margin:8px 0">已儲存完成</div><div class="muted">若剛才選的是「儲存影片」，影片已在「照片」App 的相簿裡。</div><button class="btn primary big" id="svOk" style="margin-top:16px;width:100%">好</button></div>`);
+function savedDone(viaDownload){
+  openSheet(`<div style="text-align:center;padding:18px 0 8px"><div style="font-size:54px">✅</div><div style="font-weight:800;font-size:20px;margin:8px 0">已儲存完成</div><div class="muted">若剛才選的是「儲存影片」，影片已在「照片」App 的相簿裡。</div><button class="btn primary big" id="svOk" style="margin-top:16px;width:100%">好</button>${viaDownload?'<button class="btn" id="svAgain" style="margin-top:10px;width:100%">還沒存到？再下載一次</button>':''}</div>`);
   $('#svOk').addEventListener('click', closeSheet);
+  if (viaDownload) $('#svAgain').addEventListener('click', ()=>saveFallback(''));
 }
 function saveFallback(why){
   const d=$('#btnDownload');
@@ -1962,7 +1963,8 @@ function saveFallback(why){
     <a class="btn primary big" id="svDl" style="width:100%;display:block;text-align:center" href="${d.href}" download="${esc(d.download||'reel.mp4')}">⬇️ 下載影片</a>
     <button class="btn" id="svCancel" style="margin-top:10px;width:100%">取消</button></div>`);
   $('#svCancel').addEventListener('click', closeSheet);
-  $('#svDl').addEventListener('click', ()=>{ const t0=Date.now(); const back=()=>{ if (document.visibilityState==='visible' && Date.now()-t0>1500){ document.removeEventListener('visibilitychange', back); window.removeEventListener('pageshow', back); savedDone(); } }; document.addEventListener('visibilitychange', back); window.addEventListener('pageshow', back); });
+  // The download page covers the app and iOS gives no signal when the user comes back, so put the confirmation underneath it right away
+  $('#svDl').addEventListener('click', ()=>{ setTimeout(()=>savedDone(true), 900); });
 }
 $('#btnSave').addEventListener('click', async ()=>{
   const blob=state.result; if (!blob) return;
