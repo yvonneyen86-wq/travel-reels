@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.31">
+<meta name="app-version" content="2.32">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1928,7 +1928,7 @@ async function compressBlob(blob, bitrate, contentSeconds, onProgress, signal, L
   return new Blob([buf], {type:'video/mp4'});
 }
 function showResult(blob, restored){
-  state.resultFromDisk=!!restored; state.shareMem=null; state.shareBlob=null; { const sb=$('#btnSave'); if (sb) sb.textContent='💾 儲存 / 分享到相簿'; }
+  state.resultFromDisk=!!restored; state.shareRefused=null; state.shareMem=null; state.shareBlob=null; { const sb=$('#btnSave'); if (sb) sb.textContent='💾 儲存 / 分享到相簿'; }
   const v=$('#exResultVideo'); if (v.src) URL.revokeObjectURL(v.src); v.src=URL.createObjectURL(blob);
   $('#exResultTitle').textContent = restored ? '💾 上次輸出的影片' : '✅ 輸出完成';
   $('#exRestoredNote').classList.toggle('hidden', !restored);
@@ -1982,12 +1982,18 @@ $('#btnSave').addEventListener('click', async ()=>{
     delete btn.dataset.busy; return;
   }
   const src = state.shareMem===blob ? state.shareBlob : blob;
-  let why='';
+  if (state.shareRefused===blob){ saveFallback('這支影片太大，iPhone 分享面板不接受'); return; }
+  let why=''; const tShare=Date.now();
   try{
     const file=new File([src], name, {type:blob.type});
     if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); btn.textContent=LABEL; savedDone(); return; }
     why='此裝置不支援直接分享檔案';
-  }catch(e){ if (e.name==='AbortError'){ toast('已取消，尚未儲存'); return; } why=(e.name||'')+' '+(e.message||''); }
+  }catch(e){
+    if (e.name==='AbortError'){
+      // iOS reports "cancelled" right away when it refuses a large file; a real cancel takes longer
+      if (Date.now()-tShare<2000){ state.shareRefused=blob; why='這支影片太大，iPhone 分享面板不接受'; }
+      else { toast('已取消，尚未儲存'); return; }
+    } else why=(e.name||'')+' '+(e.message||''); }
   btn.textContent=LABEL;
   try{ localStorage.setItem('travelreels.lastShareError', new Date().toISOString()+' '+why+' size='+blob.size); }catch(_){}
   saveFallback(why);
