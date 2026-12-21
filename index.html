@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.33">
+<meta name="app-version" content="2.34">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1725,14 +1725,14 @@ async function runExport(signal, mode){
   // Pace drawing to the target fps: feeding the encoder at display rate (60) makes it fall behind and iOS then drops the backlog at stop().
   // Schedule against an accumulating deadline with half-a-tick tolerance: on a 60 Hz display a plain "elapsed >= 1/fps" test lands 24 fps on every 3rd tick (= 20 fps, with 83 ms holds).
   let nextDue=-1; const due=()=>{ const now=performance.now(); if (nextDue<0) nextDue=now; if (now < nextDue-6) return false; nextDue += frameMs; if (now-nextDue > frameMs*2) nextDue=now; lastDraw=now; return true; };
-  let recStart=0; const globalT=()=> recStart ? (performance.now()-recStart)/1000 : 0;
+  let recStart=0, holdMs=0; const recT=()=>(performance.now()-recStart-holdMs)/1000; const globalT=()=> recStart ? (performance.now()-recStart)/1000 : 0;
   // Transition options for a frame: tIn = seconds since this clip started, tOut = seconds until it ends (Infinity if unknown). Also the global fade-in from black.
   const smooth=(x)=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
   const xf=(tIn,tOut,o)=>{ o=o||{}; if (trans==='cross'){ if (tIn<TD) o.prevAlpha=1-smooth(tIn/TD); } else if (trans==='fade'){ let m=1; if (tIn<TD && !isFirstItem) m=Math.min(m,tIn/TD); if (tOut<TD) m=Math.min(m,Math.max(0,tOut)/TD); o.mul=Math.min(o.mul==null?1:o.mul, m); }
     return o; };
   let wcFrames=0, wcLastT=-1, wcSkipped=0;
   const frame=async (src,sw,sh,lines,key,opts)=>{ if (!due()) return; if (useGL) glRender(W,H,src,sw,sh,fit,lines,st,key,opts); else { render2d(ctx,W,H,src,sw,sh,fit,lines,st,opts); frameNo++; ctx.fillStyle=frameNo%2?'#000000':'#010101'; ctx.fillRect(0,H-2,2,2); } fpsCount++;
-    if (wcVideo && recStart){ let t = wcFrames===0 ? 0 : (performance.now()-recStart)/1000; if (t<=wcLastT) t=wcLastT+0.001; wcLastT=t; wcFrames++; try{ await wcVideo.add(t, 1/fps); }catch(e){ wcSkipped++; if (wcSkipped<4) L('webcodecs add failed: '+(e&&e.message||e)); } } };
+    if (wcVideo && recStart){ let t = wcFrames===0 ? 0 : recT(); if (t<=wcLastT) t=wcLastT+0.001; wcLastT=t; wcFrames++; try{ await wcVideo.add(t, 1/fps); }catch(e){ wcSkipped++; if (wcSkipped<4) L('webcodecs add failed: '+(e&&e.message||e)); } } };
   const fpsReport=(tag)=>{ const dt=(performance.now()-fpsT)/1000; L(`${tag}: ${fpsCount} frames in ${dt.toFixed(2)}s = ${(fpsCount/Math.max(dt,0.01)).toFixed(1)} fps`); fpsCount=0; fpsT=performance.now(); };
   let stream=null, audioTrack=null;
   // ---- audio graph ----
@@ -1842,7 +1842,7 @@ async function runExport(signal, mode){
       while (performance.now()-start < durMs){ if (signal.aborted) break; const el=(performance.now()-start)/1000; await frame(clip.img,clip.w,clip.h,lines,key,xf(el, outT(clip.duration-el))); setProgress(el, label); if (nv && clip.duration-el<=PRE && !prerolled.has(nv.id)) preroll(nv); await nextFrame(); }
       lastArgs=[clip.img,clip.w,clip.h,lines,key]; snapshot(); elapsedBase+=clip.duration; fpsReport(`clip ${i+1} photo`);
     } else {
-      const v=slotOf(clip);
+      const v=slotOf(clip); const tGap=performance.now();
       if (prerolled.has(clip.id)) await prerolled.get(clip.id); else { const t1=performance.now(); await loadSlot(v, clip); await seekSlot(v, clip.start); L(`clip ${i+1} prepared without preroll (${Math.round(performance.now()-t1)}ms)`); }
       if (signal.aborted) break;
       // Prepare (load + seek, no playback) the next video while this one plays. Playing two 4K videos at once starves the first decoder, so no pre-roll here.
@@ -1852,7 +1852,7 @@ async function runExport(signal, mode){
       const tplay=performance.now(); const c0=v.currentTime;
       try{ await v.play(); }catch(e){ L(`play() rejected: ${e.name} ${e.message}`); throw new Error('影片無法自動播放（'+e.name+'）。請回報這個錯誤。'); }
       // The decoded audio is started the moment the video is seen moving (not when play() resolves), offset to the exact video position: frame-accurate sync.
-      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(dest); src.connect(monitorGain); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); audioEvents.push({t:(performance.now()-recStart)/1000, buf, off, dur:Math.max(0.01, clip.end-off)}); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
+      let src=null; const startAudio=(mt,how)=>{ if (!buf || !actx || src) return; src=actx.createBufferSource(); src.buffer=buf; src.connect(dest); src.connect(monitorGain); const off=Math.min(mt!=null?mt:v.currentTime, Math.max(0,buf.duration-0.01)); src.start(0, off, Math.max(0.01, clip.end-off)); audioEvents.push({t:recT(), buf, off, dur:Math.max(0.01, clip.end-off)}); L(`clip ${i+1} audio buffer started at video ${off.toFixed(3)} (${how}) ctx=${ctxT()}`); };
       // iOS advances currentTime ~0.2-0.3 s before it actually presents new frames after play(); requestVideoFrameCallback reports the first frame really shown.
       let moved=false, rvfcId=null; const onMoved=(mt,how)=>{ if (moved) return; moved=true; L(`clip ${i+1} moving after ${Math.round(performance.now()-tplay)}ms (${how}${mt!=null?' mediaTime='+mt.toFixed(3):''})`); startAudio(mt,how); };
       if (typeof v.requestVideoFrameCallback==='function'){ const onF=(now,md)=>{ if (moved || signal.aborted) return; if (md.mediaTime > c0+0.005) onMoved(md.mediaTime,'rvfc'); else rvfcId=v.requestVideoFrameCallback(onF); }; rvfcId=v.requestVideoFrameCallback(onF); }
@@ -1862,8 +1862,15 @@ async function runExport(signal, mode){
       // starts from a moving picture instead of a frozen first frame. (Dip-to-black: hold black, the previous clip already faded out.)
       if (lastArgs && typeof v.requestVideoFrameCallback==='function'){
         const holdStart=performance.now(); const holdOpts = trans==='fade' ? {mul:0} : {};
+        if (wcVideo && recStart){
+          // WebCodecs: we own the timestamps, so simply stop the output clock while the next video spins up. Nothing is written, the cut has no frozen frames.
+          while (!moved && !signal.aborted && performance.now()-holdStart<2500) await nextFrame();
+          holdMs+=performance.now()-tGap;
+          L(`clip ${i+1} start-up ${Math.round(performance.now()-tGap)}ms cut out of the timeline${moved?'':' (timeout)'}`);
+        } else {
         while (!moved && !signal.aborted && performance.now()-holdStart<700){ await frame(...lastArgs, Object.assign({}, holdOpts)); await nextFrame(); }
         L(`clip ${i+1} held previous picture ${Math.round(performance.now()-holdStart)}ms${moved?'':' (timeout)'}`);
+        }
       }
       const tStart=performance.now(); const hardStop=tStart+(clip.end-v.currentTime)*1000+2500; let reason='end';
       while (!signal.aborted){
@@ -1886,7 +1893,7 @@ async function runExport(signal, mode){
   // Drain: keep feeding the (static) last frame so the encoder finalizes everything before it; whatever iOS drops at stop() falls inside this padding.
   if (engine==='webcodecs'){
     if (signal.aborted){ try{ await wcOut.cancel(); }catch(e){} throw new Error('已取消'); }
-    const total=(performance.now()-recStart)/1000; setStatus('合成音訊…');
+    const total=recT(); setStatus('合成音訊…');
     try{
       const oac=new OfflineAudioContext(2, Math.max(1, Math.ceil(total*48000)), 48000);
       for (const ev of audioEvents){ try{ const src=oac.createBufferSource(); src.buffer=ev.buf; src.connect(oac.destination); src.start(Math.max(0,ev.t), ev.off, ev.dur); }catch(e){ L('audio event skipped: '+(e&&e.message||e)); } }
