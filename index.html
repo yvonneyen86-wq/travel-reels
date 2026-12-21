@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.35">
+<meta name="app-version" content="2.36">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -968,6 +968,7 @@ const LABEL_KEYS=['font','weight','size','color','shadow','bg','bgAlpha','radius
 const LABEL_PRESETS=[
   {id:'jason3', n:'清松手寫', hint:'清松手寫體 3，字距疏朗的可愛手寫，白字半透明底', v:{variant:'plain', font:FONT_JASON3, weight:'400', size:60, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:28, radius:16}},
   {id:'yomogi', n:'艾草手寫', hint:'艾草體可愛手寫、白字半透明底，旅行感', v:{variant:'plain', font:FONT_YOMOGI, weight:'400', size:60, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:28, radius:16}},
+  {id:'serifmin', n:'極簡襯線', hint:'左側中間的小襯線白字、無底色、只顯示地點；像旅行影片的字幕（會同時把位置改成左中、內容改成只有地點）', v:{variant:'plain', font:2, weight:'600', size:38, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:0, radius:0, pos:3, mx:5, layout:'place-only', placeIcon:'none'}},
   {id:'pill', n:'膠囊底色', hint:'半透明黑底、圓角，最通用', v:{variant:'plain', font:1, weight:'600', size:56, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:35, radius:18}},
   {id:'minimal', n:'極簡白字', hint:'無底色、細體加陰影，乾淨不搶戲', v:{variant:'plain', font:0, weight:'400', size:52, color:'#ffffff', shadow:true, bg:'#000000', bgAlpha:0, radius:0}},
   {id:'datestamp', n:'底片日期戳', hint:'橘色發光等寬數字，像傻瓜相機的日期印', v:{variant:'datestamp', font:3, weight:'700', size:50, color:'#ffa63a', shadow:true, bg:'#000000', bgAlpha:0, radius:0, pos:8}},
