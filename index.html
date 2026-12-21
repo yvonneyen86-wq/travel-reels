@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.27">
+<meta name="app-version" content="2.28">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1933,9 +1933,18 @@ $('#btnSave').addEventListener('click', async ()=>{
     catch(e){ const code=e&&e.code; toast(code==='declined'?'已取消':code==='rate_limited'?'請稍後再試':'儲存失敗：'+(e&&e.message||code||e), 4000); }
     return;
   }
-  const file=new File([blob], name, {type:blob.type});
-  if (navigator.canShare && navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); toast('已開啟分享面板'); return; }catch(e){ if (e.name==='AbortError') return; } }
-  const a=$('#btnDownload'); a.click();
+  const a=$('#btnDownload');
+  const flashDl=()=>{ a.classList.add('primary'); a.scrollIntoView({block:'center',behavior:'smooth'}); a.animate([{transform:'scale(1)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:500,iterations:3}); };
+  // Large files: iOS share sheet silently fails, so go straight to download while the tap is still valid
+  if (blob.size > 80*1024*1024){ a.click(); toast('檔案較大，改用下載：下載完成後按「分享 → 儲存影片」存入相簿', 6000); flashDl(); return; }
+  let why='';
+  try{
+    const file=new File([blob], name, {type:blob.type});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); toast('已開啟分享面板'); return; }
+    why='此裝置不支援直接分享檔案';
+  }catch(e){ if (e.name==='AbortError') return; why=(e.name||'')+' '+(e.message||''); }
+  try{ localStorage.setItem('travelreels.lastShareError', new Date().toISOString()+' '+why+' size='+blob.size); }catch(_){}
+  toast('分享面板無法開啟，請按下方「下載檔案」存入相簿', 6000); flashDl();
 });
 
 /* =========================================================
