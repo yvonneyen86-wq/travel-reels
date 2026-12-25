@@ -1,7 +1,7 @@
 // Minimal offline cache so the app opens from the home screen without network.
-const CACHE = 'travel-reels-v6';
+const CACHE = 'travel-reels-v7';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
-const ASSETS = ['./', './index.html', './mediabunny-lite.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './qr.svg', './fonts/TravelReelsHand.ttf'];
+const ASSETS = ['./', './index.html', './mediabunny-lite.js', './manifest.webmanifest', './icon-192-v2.png', './icon-512-v2.png', './apple-touch-icon-v2.png', './qr.svg', './fonts/TravelReelsHand.ttf'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
