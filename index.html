@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Reels">
 <meta name="theme-color" content="#0e1018">
-<meta name="app-version" content="2.37">
+<meta name="app-version" content="2.38">
 <script src="mediabunny-lite.js" defer></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -89,7 +89,23 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 .sheet.open{transform:none}
 .sheet .handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .preview-wrap{display:flex;justify-content:center;margin:6px 0 10px}
-.preview-wrap.stick.compact{position:sticky;top:-10px;z-index:4;background:var(--bg2);padding:16px 0 6px;margin:0 -16px 6px}
+.preview-wrap.stick.compact{position:sticky;top:42px;z-index:4;background:var(--bg2);padding:8px 0 6px;margin:0 -16px 6px}
+.edhead{position:sticky;top:-10px;z-index:5;background:var(--bg2);margin:0 -16px;padding:12px 16px 8px}
+.edjump{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
+a.btn{color:var(--fg);text-decoration:none}
+/* style tab: small preview stays on screen; detailed settings fold away */
+.pvcard{position:sticky;top:var(--hdr,48px);z-index:3;padding:8px 12px 6px!important;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.pvcard:not(.big) canvas.preview{height:210px!important;width:auto!important}
+.pvcard .preview-wrap{margin:0 0 4px}
+details.sec{padding:0;background:none;border:0;margin:10px 0}
+details.sec>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);font-size:15px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:'＋';color:var(--fg3);font-weight:400}
+details.sec[open]>summary::after{content:'－'}
+details.sec>summary small{color:var(--fg3);font-weight:400;font-size:12px;flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.sec>.card{margin-top:6px}
+.actbar{position:sticky;bottom:calc(72px + var(--sab));z-index:4;box-shadow:0 -6px 20px rgba(0,0,0,.45)}
+.placebtn{border:1px dashed var(--line);background:none;color:var(--fg2);border-radius:999px;padding:3px 10px;font-size:12px}
 .preview-wrap.stick.compact canvas.preview{height:210px!important;width:auto!important}
 canvas.preview{width:216px;height:384px;border-radius:12px;background:#000;border:1px solid var(--line)}
 .grid9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:150px;aspect-ratio:9/16}
@@ -227,6 +243,7 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
     <div class="row between wrap" style="margin-bottom:10px">
       <div class="muted" id="clipSummary">尚未加入素材</div>
       <div class="row" style="gap:6px">
+        <button class="btn sm hidden" id="btnGeoAll">🌐 自動填地點</button>
         <button class="btn sm" id="btnSort">⏱ 依拍攝時間排序</button>
         <button class="btn sm danger" id="btnClear">清空</button>
       </div>
@@ -242,9 +259,9 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
 
   <!-- ===== 樣式 ===== -->
   <section id="tab-style" class="tab">
-    <div class="card">
+    <div class="card pvcard" id="pvCard">
       <div class="preview-wrap"><canvas class="preview" id="stylePreview" width="540" height="960"></canvas></div>
-      <div class="small" style="text-align:center" id="stylePreviewHint">預覽：使用第一個素材（或範例畫面）</div>
+      <div class="small" style="text-align:center"><span id="stylePreviewHint">預覽：使用第一個素材（或範例畫面）</span> · 點一下放大／縮小</div>
     </div>
     <h2>濾鏡（底片感）</h2>
     <div class="card">
@@ -367,9 +384,11 @@ body.caninstall .homeScreen .install{display:inline-flex;align-items:center;gap:
       <div class="small" style="margin-top:8px">從「檔案」App 選 MP3／M4A／WAV。音樂比影片短會自動循環，結尾自動淡出。請使用你有權使用的音樂；若要發到社群，授權音樂較不會被靜音。</div>
     </div>
     <div class="card">
+      <div class="note" id="exNote">輸出採「即時錄製」：影片有多長就要等多久。輸出期間請保持螢幕開啟、不要切換 App。</div>
+    </div>
+    <div class="card actbar">
       <div class="row between"><div><div style="font-weight:600">預估長度</div><div class="muted" id="exTotal">0 秒 · 0 個素材</div></div>
         <div class="row" style="gap:8px"><button class="btn" id="btnPreview">👁 預覽整支</button><button class="btn primary" id="btnExport">▶ 開始輸出</button></div></div>
-      <div class="note" id="exNote">輸出採「即時錄製」：影片有多長就要等多久。輸出期間請保持螢幕開啟、不要切換 App。</div>
     </div>
     <div class="card hidden" id="exProgressCard">
       <div class="preview-wrap"><canvas class="preview" id="exCanvas" width="1080" height="1920"></canvas></div>
@@ -1380,6 +1399,7 @@ function renderStylePreview(){
    ========================================================= */
 function timeStr(c){ if (!c.time) return ''; const t=c.time; return `${t.y}/${pad2(t.mo)}/${pad2(t.d)} ${pad2(t.h)}:${pad2(t.mi)}`; }
 function renderClips(){
+  try{ syncGeoAllBtn(); }catch(e){}
   const list=$('#clipList'); $('#emptyHint').classList.toggle('hidden', !!state.clips.length);
   list.innerHTML = state.clips.map((c,i)=>`
   <div class="clip" data-id="${c.id}">
@@ -1387,7 +1407,7 @@ function renderClips(){
     <div class="info">
       <div class="t ellip">${c.time ? esc(timeStr(c)) : '<span class="tag warn">無拍攝時間</span>'}</div>
       <div class="ellip">${c.gps ? `<span class="tag ok">GPS</span>${esc(c.gps.lat.toFixed(4))}, ${esc(c.gps.lon.toFixed(4))}` : '<span class="tag">無 GPS</span>'}</div>
-      <div class="ellip muted">${c.label.place ? (flagEmoji(clipFlag(c))||'📍')+' '+esc(c.label.place) : (c.label.enabled ? '<span class="small">未填地點</span>' : '')}</div>
+      <div class="ellip muted">${c.label.place ? (flagEmoji(clipFlag(c))||'📍')+' '+esc(c.label.place) : (c.label.enabled ? '<button class="placebtn" data-act="place">＋ 填地點</button>' : '')}</div>
       <div class="ellip small">${esc(c.name)}${c.err?` <span class="tag bad">讀取失敗</span>`:''}${!c.ready?' <span class="tag">載入中…</span>':''}</div>
       <div class="row" style="gap:8px;margin-top:2px"><span class="small">標籤</span><label class="switch" style="transform:scale(.8);transform-origin:left center"><input type="checkbox" data-act="label" ${c.label.enabled?'checked':''}><i></i></label></div>
     </div>
@@ -1398,6 +1418,19 @@ function renderClips(){
   </div>`).join('');
   updateSummary();
 }
+// One tap: look up a place name for every clip that has GPS but no place yet (one request per second, as the map service asks)
+function geoAllPending(){ return state.clips.filter(c=>c.gps && !c.label.place); }
+function syncGeoAllBtn(){ const b=$('#btnGeoAll'); if (b && !b.dataset.busy) { const n=geoAllPending().length; b.classList.toggle('hidden', !n); b.textContent='🌐 自動填地點'+(n?`（${n}）`:''); } }
+$('#btnGeoAll').addEventListener('click', async ()=>{
+  const b=$('#btnGeoAll'); if (b.dataset.busy) return; const todo=geoAllPending(); if (!todo.length) return;
+  if (!localStorage.getItem('travelreels.geoall.ok')){ if (!confirm('會把素材的 GPS 座標送到 OpenStreetMap 查詢地名（需連網；不會上傳照片或影片）。要繼續嗎？')) return; try{ localStorage.setItem('travelreels.geoall.ok','1'); }catch(_){} }
+  b.dataset.busy='1'; let ok=0, fail=0; const cache=new Map();
+  for (let i=0;i<todo.length;i++){ const c=todo[i]; b.textContent=`查詢中 ${i+1}/${todo.length}…`; const key=c.gps.lat.toFixed(3)+','+c.gps.lon.toFixed(3);
+    try{ let r=cache.get(key); if (!r){ r=await new Promise((res,rej)=>{ reverseGeocode(c,(names,cc)=>res({names,cc}),true).then(()=>rej(new Error('no result')),rej); }); cache.set(key,r); if (i<todo.length-1) await new Promise(x=>setTimeout(x,1100)); }
+      if (r.names && r.names[0]){ c.label.place=r.names[0]; if (r.cc && !c.label.flag) c.label.flag=r.cc; ok++; } else fail++; }
+    catch(e){ fail++; if (ok===0 && fail>=2) break; } }
+  delete b.dataset.busy; renderClips(); renderStylePreview(); toast(ok ? `已填入 ${ok} 個地點${fail?`，${fail} 個查不到`:''}（可點進素材修改）` : (inArtifact?'此環境不允許連網查詢，請手動輸入地點':'查不到地點，請確認網路後再試'), 4000);
+});
 $('#clipList').addEventListener('click', (e)=>{
   const btn=e.target.closest('[data-act]'); if (!btn) return; const card=e.target.closest('.clip'); const id=card.dataset.id; const i=state.clips.findIndex(c=>c.id===id); if (i<0) return;
   const act=btn.dataset.act;
@@ -1405,6 +1438,7 @@ $('#clipList').addEventListener('click', (e)=>{
   else if (act==='down' && i<state.clips.length-1){ [state.clips[i+1],state.clips[i]]=[state.clips[i],state.clips[i+1]]; state.autoSort=false; renderClips(); }
   else if (act==='del'){ const c=state.clips[i]; state.clips.splice(i,1); try{ URL.revokeObjectURL(c.url); }catch(e2){} renderClips(); renderStylePreview(); }
   else if (act==='edit'){ openEditor(id); }
+  else if (act==='place'){ openEditor(id); setTimeout(()=>{ const f=$('#edPlace'); if (f){ f.scrollIntoView({block:'center'}); try{ f.focus(); }catch(_){} } }, 350); }
 });
 $('#clipList').addEventListener('change', (e)=>{ const inp=e.target.closest('input[data-act=label]'); if (!inp) return; const id=e.target.closest('.clip').dataset.id; const c=state.clips.find(x=>x.id===id); if (c){ c.label.enabled=inp.checked; updateSummary(); } });
 $('#btnPick').addEventListener('click', ()=>{ $('#filePick').value=''; $('#filePick').click(); pickStarted(); });
@@ -1433,7 +1467,8 @@ function openEditor(id){
   const gpsStr = c.gps ? `${c.gps.lat.toFixed(5)}, ${c.gps.lon.toFixed(5)}（來源：${esc(c.gpsSource||'')}）` : '檔案中讀不到 GPS';
   const dtVal = c.time ? `${c.time.y}-${pad2(c.time.mo)}-${pad2(c.time.d)}T${pad2(c.time.h)}:${pad2(c.time.mi)}` : '';
   openSheet(`
-    <div class="row between"><div style="font-weight:700">${isVideo?'🎥 影片片段':'📷 照片'}</div><button class="btn sm" id="edDone">完成</button></div>
+    <div class="row between edhead"><div style="font-weight:700">${isVideo?'🎥 影片片段':'📷 照片'}</div><button class="btn sm primary" id="edDone">完成</button></div>
+    <div class="edjump"><button class="chip" data-j="trim">${isVideo?'✂️ 修剪':'⏱ 秒數'}</button><button class="chip" data-j="label">📍 時間地點</button><button class="chip" data-j="text">✍️ 自訂文字</button></div>
     <div class="preview-wrap stick" id="edPvWrap"><canvas class="preview" id="edPreview" width="540" height="960"></canvas></div>
     ${isVideo ? `
     <div class="card">
@@ -1530,6 +1565,7 @@ function openEditor(id){
   if (!c.text) c.text={ on:false, content:'', pos:4, size:72, color:'#ffffff', variant:'shadow' };
   $('#edTextOn').addEventListener('change', (e)=>{ c.text.on=e.target.checked; $('#edTextFields').classList.toggle('hidden', !c.text.on); draw(); });
   $('#edText').addEventListener('input', (e)=>{ c.text.content=e.target.value; draw(); });
+  $$('.edjump [data-j]').forEach(b=>b.addEventListener('click', ()=>{ const t={trim:$('#edTrimBar')||$('#edPhotoDur'), label:$('#edLabelOn'), text:$('#edTextOn')}[b.dataset.j]; const card=t&&t.closest('.card'); if (card) card.scrollIntoView({block:'start',behavior:'smooth'}); }));
   { // keep a small live preview pinned on screen while the custom text is being edited
     const wrap=$('#edPvWrap'), tf=$('#edTextFields');
     const compact=(e)=>{ if (wrap.classList.contains('compact')) return; wrap.classList.add('compact'); const t=e&&e.target; if (t&&t.scrollIntoView) setTimeout(()=>{ try{ t.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){} }, 60); };
@@ -1566,11 +1602,11 @@ async function translatePlace(clip, text, lang){
   const out=[]; for (const o of j){ const n=nameOf(o); if (!n) continue; const c=cityOf(o); const full = c && c!==n ? `${n}, ${lang==='zh-TW'||!lang?toTrad(c):c}` : n; if (!out.includes(full)) out.push(full); if (!out.includes(n)) out.push(n); }
   return out.length ? out.slice(0,6) : null;
 }
-async function reverseGeocode(clip, cb){
+async function reverseGeocode(clip, cb, quiet){
   if (!clip.gps) return;
   const lang=state.style.geoLang||'zh-TW'; const al = lang==='en' ? 'en' : lang==='local' ? '' : 'zh-Hant,zh-TW,zh,en';
   const url=`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${clip.gps.lat}&lon=${clip.gps.lon}&zoom=17&accept-language=${al}`;
-  toast('查詢地名中（'+(lang==='en'?'English':lang==='local'?'當地語言':'中文')+'）…');
+  if (!quiet) toast('查詢地名中（'+(lang==='en'?'English':lang==='local'?'當地語言':'中文')+'）…');
   try{
     const r=await fetch(url, {headers:{'Accept':'application/json'}}); if (!r.ok) throw new Error('HTTP '+r.status);
     const j=await r.json(); const a=j.address||{}; const names=[];
@@ -1581,7 +1617,7 @@ async function reverseGeocode(clip, cb){
     if (!names.length) names.push(j.display_name||'');
     let out=names.filter(Boolean).slice(0,7); if (lang!=='en' && lang!=='local') out=out.map(toTrad);
     cb(out, (a.country_code||'').toUpperCase());
-  }catch(e){ toast(inArtifact ? '此環境不允許連網查詢，請手動輸入地點' : '查詢失敗：'+e.message, 3500); }
+  }catch(e){ if (quiet) throw e; toast(inArtifact ? '此環境不允許連網查詢，請手動輸入地點' : '查詢失敗：'+e.message, 3500); }
 }
 
 /* =========================================================
@@ -2189,6 +2225,14 @@ let orientHonoredSync=null; exifOrientationHonored.then(v=>{ orientHonoredSync=v
 initStyleUI(); initExportUI(); renderClips(); renderEnvChecks();
 if (!inArtifact && 'serviceWorker' in navigator && location.protocol==='https:'){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 // ---- self-update: the home-screen app can keep an old copy for a long time; check the server copy's version and offer a one-tap reload ----
+(function tidyStyleTab(){
+  const hints={'片頭標題卡':'開場標題與副標','時間格式':'10:32 AM、含日期…','標籤內容':'時間／地點排列、圖示','文字':'字型、大小、顏色','底色':'底色與圓角','位置':'九宮格與邊距'};
+  $$('#tab-style > h2').forEach(h=>{ const name=h.textContent.trim(); if (!(name in hints)) return; const card=h.nextElementSibling; if (!card || !card.classList.contains('card')) return;
+    const d=document.createElement('details'); d.className='sec'; const sm=document.createElement('summary'); sm.innerHTML=`<span>${name}</span><small>${hints[name]}</small>`; h.replaceWith(d); d.appendChild(sm); d.appendChild(card);
+    d.addEventListener('toggle', ()=>{ if (d.open){ try{ renderStylePreview(); }catch(e){} } }); });
+  const setHdr=()=>{ const t=document.querySelector('header.top'); if (t && t.offsetHeight) document.documentElement.style.setProperty('--hdr', t.offsetHeight+'px'); }; setHdr(); window.addEventListener('resize', setHdr); try{ new ResizeObserver(setHdr).observe(document.querySelector('header.top')); }catch(e){}
+  const pc=$('#pvCard'); if (pc) pc.addEventListener('click', ()=>pc.classList.toggle('big'));
+})();
 const APP_VERSION=(document.querySelector('meta[name=app-version]')||{}).content||'';
 $('#verBadge').textContent = APP_VERSION ? 'v'+APP_VERSION : '';
 { const v=$('#setVersion'); if (v) v.textContent = APP_VERSION ? 'v'+APP_VERSION : '';
